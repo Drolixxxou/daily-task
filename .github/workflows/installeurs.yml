@@ -1,0 +1,184 @@
+# Fabrique les installateurs de Daily Task et les met dans « Releases » :
+#   - Windows : Daily-Task-Setup.exe (un seul fichier, rien à extraire)
+#   - Mac     : Daily-Task.dmg
+name: Installateurs
+
+on:
+  push:
+    branches: [main, installeurs]
+    paths:
+      - "fichiers/**"
+      - "installeurs/**"
+      - "icone.png"
+      - ".github/workflows/installeurs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installeurs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compiler Daily-Task-Setup.exe
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $res = @("/resource:icone.png,icone.png")
+          Get-ChildItem fichiers/app -File | Where-Object { $_.Name -ne 'journal.txt' } | ForEach-Object { $res += "/resource:$($_.FullName),app/$($_.Name)" }
+          $out = & $csc /nologo /target:winexe /optimize+ /codepage:65001 /out:Daily-Task-Setup.exe `
+            /win32icon:fichiers/app/daily-task.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+            $res installeurs/windows/Installation.cs 2>&1
+          $code = $LASTEXITCODE
+          $out | ForEach-Object { if ("$_" -match ' error ') { Write-Host "::error::$_" } else { Write-Host "$_" } }
+          if ($code -ne 0) { exit 1 }
+          Get-Item Daily-Task-Setup.exe | Select-Object Name, Length
+
+      - name: Tester l'installation et la désinstallation
+        shell: pwsh
+        run: |
+          function Fail($m) { Write-Host "::error::$m"; exit 1 }
+          $p = Start-Process .\Daily-Task-Setup.exe -ArgumentList '/test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Fail "installation en échec (code $($p.ExitCode))" }
+          $app = "$env:LOCALAPPDATA\DailyTask\app"
+          foreach ($f in 'index.html', 'server.ps1', 'lancer.vbs', 'daily-task.ico') { if (-not (Test-Path "$app\$f")) { Fail "fichier manquant : $f" } }
+          if ((Get-FileHash "$app\index.html").Hash -ne (Get-FileHash fichiers/app/index.html).Hash) { Fail "index.html différent" }
+          if ((Get-FileHash "$app\lancer.vbs").Hash -ne (Get-FileHash fichiers/app/lancer.vbs).Hash) { Fail "lancer.vbs différent" }
+          $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Daily Task.lnk'
+          $bureau = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Daily Task.lnk'
+          if (-not (Test-Path $menu)) { Fail "raccourci du menu Démarrer absent" }
+          if (-not (Test-Path $bureau)) { Fail "raccourci du bureau absent" }
+          $cle = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DailyTask'
+          if (-not (Test-Path $cle)) { Fail "Daily Task absent de Paramètres > Applications" }
+          Get-ItemProperty $cle | Select-Object DisplayName, DisplayVersion, UninstallString | Format-List
+          $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)
+          Write-Host "Raccourci : $($sh.TargetPath) $($sh.Arguments)"
+          if (-not $sh.Arguments.Contains('lancer.vbs')) { Fail "raccourci incorrect" }
+          $des = "$env:LOCALAPPDATA\DailyTask\Desinstaller Daily Task.exe"
+          if (-not (Test-Path $des)) { Fail "désinstalleur absent" }
+          $p = Start-Process $des -ArgumentList '/test-desinstallation' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Fail "désinstallation en échec" }
+          if (Test-Path $menu) { Fail "raccourci pas supprimé" }
+          if (Test-Path $cle) { Fail "entrée Applications pas supprimée" }
+          if (Test-Path "$app\index.html") { Fail "application pas supprimée" }
+          Write-Host "Installation et désinstallation : OK"
+
+      - name: Captures de l'installateur
+        shell: pwsh
+        run: |
+          $p = Start-Process .\Daily-Task-Setup.exe -ArgumentList '/capture', "$PWD\captures-installateur" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Host "::error::captures en échec"; exit 1 }
+          Compress-Archive -Path captures-installateur\* -DestinationPath captures-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            Daily-Task-Setup.exe
+            captures-windows.zip
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compiler Daily Task.app
+        run: |
+          mkdir -p build
+          for arch in arm64 x86_64; do
+            if ! swiftc -O -target $arch-apple-macos12.0 installeurs/mac/main.swift -o build/dt-$arch > build/log-$arch.txt 2>&1; then
+              cat build/log-$arch.txt
+              grep 'error:' build/log-$arch.txt | sed 's/^/::error::/'
+              exit 1
+            fi
+            cat build/log-$arch.txt
+          done
+          APP="build/Daily Task.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create build/dt-arm64 build/dt-x86_64 -output "$APP/Contents/MacOS/Daily Task"
+          cp installeurs/mac/Info.plist "$APP/Contents/Info.plist"
+          cp fichiers/app/index.html "$APP/Contents/Resources/index.html"
+          mkdir -p build/AppIcon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s icone.png --out build/AppIcon.iconset/icon_${s}x${s}.png > /dev/null
+            d=$((s * 2))
+            sips -z $d $d icone.png --out build/AppIcon.iconset/icon_${s}x${s}@2x.png > /dev/null
+          done
+          iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose "$APP"
+          lipo -info "$APP/Contents/MacOS/Daily Task"
+
+      - name: Tester l'appli
+        run: |
+          "build/Daily Task.app/Contents/MacOS/Daily Task" > build/appli.log 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:47615/api/info; then ok=1; break; fi
+            sleep 1
+          done
+          echo
+          if [ $ok -ne 1 ]; then cat build/appli.log; echo "::error::le serveur de l'appli ne répond pas"; exit 1; fi
+          curl -sf http://127.0.0.1:47615/ | grep -q "Daily Task" || { echo "::error::page non servie"; exit 1; }
+          curl -sf -X POST -H 'Content-Type: application/json' -d '{"essai":1}' http://127.0.0.1:47615/api/data
+          curl -sf http://127.0.0.1:47615/api/data | grep -q '"essai":1' || { echo "::error::sauvegarde en échec"; exit 1; }
+          test -f "$HOME/Documents/Daily Task/devoirs.json" || { echo "::error::devoirs.json absent"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://exemple.com' http://127.0.0.1:47615/api/data)
+          [ "$code" = "403" ] || { echo "::error::un autre site peut lire les devoirs ($code)"; exit 1; }
+          sleep 4
+          screencapture -x build/capture-mac.png || true
+          kill $PID || true
+          rm -rf "$HOME/Documents/Daily Task"
+          echo "Appli Mac : OK"
+
+      - name: Fabriquer Daily-Task.dmg
+        run: |
+          mkdir -p build/dmg
+          cp -R "build/Daily Task.app" build/dmg/
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname "Daily Task" -srcfolder build/dmg -ov -format UDZO Daily-Task.dmg
+          ls -l Daily-Task.dmg
+          if [ -f build/capture-mac.png ]; then cp build/capture-mac.png capture-mac.png; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            Daily-Task.dmg
+            capture-mac.png
+          if-no-files-found: warn
+
+  publier:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publier dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ls -l dist
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            TAG=v1.0; TITRE="Daily Task 1.0"; EXTRA="--latest"
+            FICHIERS="dist/Daily-Task-Setup.exe dist/Daily-Task.dmg"
+            NOTES="**Windows** : télécharge Daily-Task-Setup.exe et double-clique dessus.
+          **Mac** : télécharge Daily-Task.dmg, ouvre-le et glisse Daily Task dans Applications."
+          else
+            TAG=essai-installeurs; TITRE="Installateurs (essai)"; EXTRA="--prerelease"
+            FICHIERS=$(ls dist/*)
+            NOTES="Version d'essai des installateurs, fabriquée automatiquement depuis la branche installeurs."
+          fi
+          gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag || true
+          gh release create "$TAG" $FICHIERS --repo "$REPO" --target "$GITHUB_SHA" --title "$TITRE" --notes "$NOTES" $EXTRA
