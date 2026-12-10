@@ -975,7 +975,7 @@ namespace DailyTaskSetup
         protected override void OnPaintBackground(PaintEventArgs e) { }
 
         // ------------------------------------------------------------ captures (vérification pendant la fabrication)
-        void Capture(string dossier, string nom, Page p, double t)
+        void PrendreCapture(string dossier, string nom, Page p, double t)
         {
             tempsForce = t;
             Aller(p);
@@ -1003,23 +1003,23 @@ namespace DailyTaskSetup
         {
             Directory.CreateDirectory(dossier);
             dejaInstalle = false;
-            Capture(dossier, "1-accueil-arrivee", Page.Accueil, 1.2);
-            Capture(dossier, "2-accueil-coucou", Page.Accueil, 3.4);
+            PrendreCapture(dossier, "1-accueil-arrivee", Page.Accueil, 1.2);
+            PrendreCapture(dossier, "2-accueil-coucou", Page.Accueil, 3.4);
             souris = new PointF(600, 409);
-            Capture(dossier, "3-accueil-montre-survol", Page.Accueil, 9.2);
+            PrendreCapture(dossier, "3-accueil-montre-survol", Page.Accueil, 9.2);
             souris = new PointF(-100, -100);
             PreparerEtapes();
-            Capture(dossier, "4-installation-debut", Page.Installation, 0.9);
-            Capture(dossier, "5-installation-30", Page.Installation, Intro + 2.2);
-            Capture(dossier, "6-installation-70", Page.Installation, Intro + 5.3);
-            Capture(dossier, "7-installation-yes", Page.Installation, DureeTotale + 0.7);
-            Capture(dossier, "8-fini", Page.Fini, 1.0);
+            PrendreCapture(dossier, "4-installation-debut", Page.Installation, 0.9);
+            PrendreCapture(dossier, "5-installation-30", Page.Installation, Intro + 2.2);
+            PrendreCapture(dossier, "6-installation-70", Page.Installation, Intro + 5.3);
+            PrendreCapture(dossier, "7-installation-yes", Page.Installation, DureeTotale + 0.7);
+            PrendreCapture(dossier, "8-fini", Page.Fini, 1.0);
             messageErreur = "Accès refusé au chemin « C:\\Users\\exemple\\AppData\\Local\\DailyTask\\app\\index.html ».";
-            Capture(dossier, "9-erreur", Page.Erreur, 1.0);
-            Capture(dossier, "10-desinstaller", Page.DesinstQuestion, 1.0);
+            PrendreCapture(dossier, "9-erreur", Page.Erreur, 1.0);
+            PrendreCapture(dossier, "10-desinstaller", Page.DesinstQuestion, 1.0);
             PreparerDesinstallation();
-            Capture(dossier, "11-desinstallation", Page.Desinstallation, Intro + 1.6);
-            Capture(dossier, "12-desinstalle", Page.DesinstFini, 1.0);
+            PrendreCapture(dossier, "11-desinstallation", Page.Desinstallation, Intro + 1.6);
+            PrendreCapture(dossier, "12-desinstalle", Page.DesinstFini, 1.0);
         }
     }
 }

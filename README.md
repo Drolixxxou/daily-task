@@ -2,7 +2,7 @@
 
 # 📓 Daily Task — tes devoirs, sur une seule page
 
-Une application pour **Windows 10 et 11** pour noter ses devoirs simplement : une page, des devoirs, des sous-tâches, une case à cocher. Et un petit bonhomme qui te félicite.
+Une application pour **Windows** et **Mac** pour noter ses devoirs simplement : une page, des devoirs, des sous-tâches, une case à cocher. Et un petit bonhomme qui te félicite.
 
 <p align="center"><img src="captures/accueil.png" width="720" alt="Daily Task avec le thème bleu et orange"></p>
 
@@ -50,16 +50,38 @@ Tout se règle avec la roue ⚙️ en haut.
 
 ## Installation
 
-1. **[⬇️ Télécharger Daily Task](https://github.com/Drolixxxou/daily-task/archive/refs/heads/main.zip)** (ou bouton vert **Code → Download ZIP** en haut de la page).
-2. Clic droit sur le zip → **Extraire tout**.
-3. Dans le dossier `daily-task-main`, double-clique sur **« Installer Daily Task.bat »**.
-4. Une icône **Daily Task** apparaît sur le bureau et dans le menu Démarrer. Tu peux supprimer le dossier téléchargé.
+<p align="center">
+  <a href="https://github.com/Drolixxxou/daily-task/releases/latest/download/Daily-Task-Setup.exe"><b>⬇️ Télécharger pour Windows</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="https://github.com/Drolixxxou/daily-task/releases/latest/download/Daily-Task.dmg"><b>⬇️ Télécharger pour Mac</b></a>
+</p>
+
+### Windows 10 et 11
+
+1. Télécharge **Daily-Task-Setup.exe** (un seul fichier, rien à extraire, pas besoin de WinRAR).
+2. Double-clique dessus, puis sur **Installer**. Le bonhomme s'occupe du reste.
+3. Une icône **Daily Task** apparaît sur le bureau et dans le menu Démarrer.
 
 > ⚠️ Windows peut afficher « Windows a protégé votre ordinateur » : c'est normal pour un programme gratuit non signé.
 > Clique sur **Informations complémentaires → Exécuter quand même**.
 
-Rien d'autre à installer : l'appli utilise PowerShell et Edge (ou Chrome), déjà présents sur Windows. Pas besoin des droits administrateur.
+Pas besoin des droits administrateur. Tes devoirs sont enregistrés dans `Documents\Daily Task`.
+
+### Mac (macOS 12 ou plus récent)
+
+1. Télécharge **Daily-Task.dmg** et ouvre-le.
+2. Glisse **Daily Task** dans le dossier **Applications**.
+3. Ouvre Daily Task depuis le Launchpad ou le dossier Applications.
+
+> ⚠️ Au premier lancement, macOS dit qu'il ne peut pas vérifier l'appli (elle n'est pas signée par Apple).
+> Va dans **Réglages Système → Confidentialité et sécurité**, descends et clique sur **Ouvrir quand même**.
+> Sur les macOS plus anciens, tu peux aussi faire **clic droit sur l'appli → Ouvrir**.
+
+Tes devoirs sont enregistrés dans `Documents/Daily Task`.
 
 ## Désinstallation
 
-Double-clique sur **« Desinstaller Daily Task.bat »**. Tes devoirs restent dans `Documents\Daily Task`.
+- **Windows** : **Paramètres → Applications → Daily Task → Désinstaller** (ou « Ajout/Suppression de programmes »).
+- **Mac** : mets **Daily Task** du dossier Applications à la corbeille.
+
+Dans les deux cas, tes devoirs restent dans `Documents/Daily Task`.
