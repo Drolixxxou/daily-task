@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Task</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#f2f2f3;
+  --muted:color-mix(in srgb,var(--ink) 55%,var(--bg));
+  --line:color-mix(in srgb,var(--ink) 14%,var(--bg));
+  --hover:color-mix(in srgb,var(--ink) 7%,var(--bg));
+  --sel:color-mix(in srgb,var(--ink) 11%,var(--bg));
+  --panel:color-mix(in srgb,var(--ink) 5%,var(--bg));
+  --danger:#ef4444;
+  --font:"Segoe UI", system-ui, sans-serif; --size:16px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--size);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background .4s,color .4s}
+body.nocursor,body.nocursor *{cursor:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+#blobs{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#blobs i{position:absolute;left:0;top:0;border-radius:50%;will-change:transform;opacity:var(--bo,.16)}
+#app{position:relative;z-index:1}
+#fx{position:fixed;inset:0;z-index:40;pointer-events:none;width:100%;height:100%}
+#cur{position:fixed;left:0;top:0;z-index:90;pointer-events:none;display:none}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><svg></svg></div>
+<div id="blobs" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<canvas id="cur" aria-hidden="true"></canvas>
+
+<div id="app">
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:860px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:15px;letter-spacing:.2px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--ink);display:inline-block}
+.tb{position:relative}
+.tbtn{height:34px;padding:0 12px;border-radius:9px;font-size:14px;display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+.tbtn:hover,.tbtn[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.tbtn svg{width:16px;height:16px}
+.gear{width:34px;padding:0;justify-content:center}
+.gear svg{width:18px;height:18px;transition:transform .5s}
+.gear:hover svg{transform:rotate(60deg)}
+.add{height:34px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:600;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+.add:hover{opacity:.88}
+.menu{position:absolute;right:0;top:40px;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px -12px rgba(0,0,0,.45);display:none}
+.menu.open{display:block}
+.mlabel{font-size:12px;color:var(--muted);padding:8px 10px 4px}
+.sw-row{display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 10px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.sw:hover{transform:scale(1.08)}
+.sw.on{border-color:var(--ink)}
+.sw-base{width:auto;height:30px;border-radius:8px;padding:0 10px 0 6px;display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 10px 6px;box-shadow:none}
+.sw-base span{width:18px;height:18px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.sw-base:hover{background:var(--hover)}
+.custom{position:relative;overflow:hidden;background:conic-gradient(#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#a855f7,#ec4899,#ef4444)}
+.custom input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);padding:0 10px 6px}
+</style>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><i></i>Daily Task</div>
+    <div class="tb">
+      <button class="tbtn" id="bCouleur" aria-expanded="false" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.4" fill="currentColor"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="10" r="1.4" fill="currentColor"/></svg>Couleur
+      </button>
+      <div class="menu" id="mCouleur" role="menu">
+        <div class="mlabel">Couleur de base</div>
+        <button class="sw sw-base" data-color="" role="menuitem"><span></span>Couleur du texte</button>
+        <div class="mlabel">Couleurs</div>
+        <div class="sw-row" id="palette"></div>
+        <div class="hint" id="colorHint">S'applique au devoir sélectionné.</div>
+      </div>
+    </div>
+    <button class="tbtn gear" id="bReglages" aria-label="Paramètres" title="Paramètres">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+    </button>
+    <button class="add" id="bAdd"><span aria-hidden="true">＋</span> Ajouter un devoir</button>
+  </div>
+</header>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:34px 28px 120px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+.clock{font-size:64px;font-weight:300;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.date{color:var(--muted);margin-top:8px;font-size:15px}
+.stats{min-width:220px;text-align:right}
+.stats b{font-size:15px}
+.stats .s{color:var(--muted);font-size:14px}
+.bar{height:5px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:3px;transition:width .3s}
+.tools{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.chipbtn{font-size:13px;color:var(--muted);padding:4px 9px;border-radius:7px}
+.chipbtn:hover{background:var(--hover);color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:2px}
+.dv{border-radius:10px;padding:2px 6px;transition:background .15s}
+.dv:hover{background:var(--hover)}
+.dv.sel{background:var(--sel)}
+.row{display:flex;align-items:center;gap:10px;min-height:2.2em}
+.dot{flex:none;width:.48em;height:.48em;border-radius:50%;background:var(--c,var(--ink));margin:0 4px 0 6px}
+.dash{flex:none;width:.9em;text-align:center;color:var(--muted);margin-left:2.1em}
+.box{flex:none;width:1.08em;height:1.08em;border-radius:.3em;border:1.6px solid var(--muted);display:grid;place-items:center;transition:.15s}
+.box svg{width:.8em;height:.8em;opacity:0;color:var(--bg)}
+.done>.row>.box,.st.done>.box{background:var(--c,var(--ink));border-color:var(--c,var(--ink))}
+.done>.row>.box svg,.st.done>.box svg{opacity:1}
+.t{flex:1;background:none;border:0;outline:0;padding:4px 0;color:var(--c,var(--ink))}
+.dv>.row>.t{font-weight:600}
+.t::placeholder{color:var(--muted);opacity:.7}
+.done>.row>.t,.st.done>.t{text-decoration:line-through;opacity:.45}
+.due{flex:none;font-size:.78em;padding:2px 8px;border-radius:20px;background:var(--hover);color:var(--muted);white-space:nowrap;position:relative}
+.due.soon{color:#f59e0b}.due.late{color:var(--danger)}
+.due input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.acts{flex:none;display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.dv:hover>.row>.acts,.dv.sel>.row>.acts,.st:hover>.acts{opacity:1}
+.ib{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--muted);position:relative}
+.ib:hover{background:var(--line);color:var(--ink)}
+.ib svg{width:15px;height:15px}
+.ib input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.st{display:flex;align-items:center;gap:10px;min-height:2em}
+.st .t{font-weight:400}
+.empty{text-align:center;color:var(--muted);padding:70px 20px;border:1px dashed var(--line);border-radius:14px}
+.empty b{display:block;color:var(--ink);font-size:1.1em;margin-bottom:6px}
+.keys{margin-top:34px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 18px}
+kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;margin-right:3px}
+</style>
+<main>
+  <section class="hero">
+    <div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="stats">
+      <b id="stTxt">Aucun devoir</b>
+      <div class="s" id="stSub"></div>
+      <div class="bar"><i id="stBar"></i></div>
+      <div class="tools">
+        <button class="chipbtn" id="bHide">Masquer les faits</button>
+        <button class="chipbtn" id="bClear">Effacer les faits</button>
+      </div>
+    </div>
+  </section>
+  <section class="list" id="list" aria-label="Devoirs"></section>
+  <div class="keys">
+    <span><kbd>Entrée</kbd>nouvelle ligne</span>
+    <span><kbd>Tab</kbd>en faire une sous-tâche</span>
+    <span><kbd>Maj</kbd><kbd>Tab</kbd>remonter en devoir</span>
+    <span><kbd>Ctrl</kbd><kbd>Entrée</kbd>fait / pas fait</span>
+    <span><kbd>Alt</kbd><kbd>↑</kbd><kbd>↓</kbd>déplacer</span>
+    <span><kbd>Ctrl</kbd><kbd>N</kbd>nouveau devoir</span>
+  </div>
+</main>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:61;width:min(400px,100vw);background:var(--bg);color:var(--ink);border-left:1px solid var(--line);
+  transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;font-family:var(--font);font-size:15px}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:18px}
+.db{overflow-y:auto;padding:6px 22px 40px}
+.sec{padding:18px 0;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 12px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.2px}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+.th{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.2}
+.th span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;border:2px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.th.on span{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.th.on{color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.seg label{padding:7px 11px;border-radius:9px;background:var(--hover);font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg svg{width:16px;height:16px}
+html.lang-bin #app,html.lang-bin .drawer{font-variant-numeric:tabular-nums;word-break:break-word}
+[dir=rtl] .drawer{direction:rtl}
+.line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0}
+.line small{display:block;color:var(--muted);font-size:12.5px}
+.sw2{flex:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:.2s}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg);transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw2[aria-checked=true]{background:var(--ink)}
+.sw2[aria-checked=true]::after{left:21px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.rng{display:flex;align-items:center;gap:10px}
+.rng output{width:56px;text-align:right;font-size:13.5px;font-variant-numeric:tabular-nums}
+select{background:var(--hover);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.test{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.test button{font-size:12.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--line)}
+.test button:hover{background:var(--hover)}
+.claude{background:var(--hover);border-radius:12px;padding:14px;font-size:13.5px}
+.claude .st1{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
+.claude .st1 i{width:9px;height:9px;border-radius:50%;background:#22c55e}
+.claude code{display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;overflow-wrap:anywhere;margin:8px 0}
+.claude ol{margin:10px 0 0;padding-left:18px;color:var(--muted)}
+.btn2{font-size:13px;padding:6px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+.toast{position:fixed;left:50%;bottom:26px;z-index:70;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.2s}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{font-weight:700;text-decoration:underline}
+.saved{position:fixed;right:18px;bottom:14px;z-index:5;font-size:12px;color:var(--muted)}
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg)}
+#splash svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Paramètres">
+  <div class="dh"><h2>Paramètres</h2><button class="tbtn" id="bClose" aria-label="Fermer les paramètres">✕</button></div>
+  <div class="db">
+    <section class="sec"><h3>Langue</h3><div class="seg" id="langs"></div></section>
+    <section class="sec"><h3>Thème</h3><div class="themes" id="themes"></div></section>
+    <section class="sec">
+      <h3>Taille</h3>
+      <div class="line"><span>Taille de l'interface</span></div>
+      <div class="rng"><input type="range" id="uiScale" min="70" max="150" step="5" aria-label="Taille de l'interface"><output id="uiScaleV"></output></div>
+      <div class="line" style="margin-top:8px"><span>Taille du texte</span></div>
+      <div class="rng"><input type="range" id="txtSize" min="12" max="26" step="1" aria-label="Taille du texte"><output id="txtSizeV"></output></div>
+    </section>
+    <section class="sec"><h3>Police d'écriture</h3><div class="seg" id="fonts"></div></section>
+    <section class="sec"><h3>Curseur de la souris</h3><div class="seg" id="cursors"></div></section>
+    <section class="sec">
+      <h3>Animations</h3>
+      <div class="line"><span>Animations<small>Coupe tout d'un coup si tu veux le calme.</small></span><button class="sw2" role="switch" data-k="animations" aria-label="Animations"></button></div>
+      <div class="line"><span>Fond animé<small>Des ronds flous qui flottent derrière.</small></span><button class="sw2" role="switch" data-k="bgAnim" aria-label="Fond animé"></button></div>
+      <div class="seg" id="bgInt" style="margin:4px 0 8px"></div>
+      <div class="line"><span>Animation au lancement</span><button class="sw2" role="switch" data-k="splash" aria-label="Animation au lancement"></button></div>
+      <div class="line"><span>Confettis quand je coche</span><button class="sw2" role="switch" data-k="confetti" aria-label="Confettis"></button></div>
+      <div class="line"><span>Petit son quand je coche</span><button class="sw2" role="switch" data-k="sounds" aria-label="Son"></button></div>
+      <div class="line"><span>Images par seconde<small>Limite pour les animations. Ton écran ne peut pas afficher plus que sa propre fréquence.</small></span><select id="fps" aria-label="Images par seconde"></select></div>
+    </section>
+    <section class="sec">
+      <h3>Le personnage</h3>
+      <div class="line"><span>Personnage<small>Coucou, dab et 6-7 toutes les 5 min, tableau toutes les 7 min, dinosaure toutes les 10 min, « Yes, good ! » quand tu coches.</small></span><button class="sw2" role="switch" data-k="character" aria-label="Personnage"></button></div>
+      <div class="test" id="tests">
+        <button data-scene="coucou">Voir : coucou</button>
+        <button data-scene="tableau">Voir : tableau</button>
+        <button data-scene="dino">Voir : dinosaure</button>
+        <button data-scene="yes">Voir : yes good</button>
+        <button data-scene="victoire">Voir : victoire</button>
+      </div>
+    </section>
+    <section class="sec">
+      <h3>Connexion à Claude</h3>
+      <div class="claude">
+        <div class="st1"><i></i>Prêt à être relié à Claude</div>
+        Tes devoirs sont enregistrés dans ce fichier, que Claude peut lire et modifier :
+        <code id="dataPath">Documents\Daily Task\devoirs.json</code>
+        <button class="btn2" id="bCopyPath">Copier l'emplacement</button>
+        <ol>
+          <li>Ouvre ta conversation avec Claude dans l'application Claude sur ce PC.</li>
+          <li>Clique sur « + », puis « Ajouter un dossier », et choisis Documents › Daily Task.</li>
+          <li>Demande-lui par exemple : « ajoute le DM de physique pour vendredi ». Le devoir apparaît ici en 1 à 2 secondes.</li>
+        </ol>
+      </div>
+    </section>
+    <section class="sec" style="border:0">
+      <h3>Sauvegarde</h3>
+      <div class="seg"><button id="bExport">Exporter mes devoirs</button><label style="position:relative;cursor:pointer">Importer<input type="file" id="fImport" accept=".json,application/json" style="position:absolute;inset:0;opacity:0"></label></div>
+    </section>
+  </div>
+</aside>
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn">Annuler</button></div>
+<div class="saved" id="saved"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+/* ================= données ================= */
+const THEMES = [
+  ['sombre', 'Sombre', '#0e0e10', '#f2f2f3', ['#8b8bff', '#ff8bd1']],
+  ['jour', 'Jour', '#ffffff', '#141416', ['#9ec5ff', '#ffc2a8']],
+  ['rose-bleu', 'Rose & bleu', '#ffd6e5', '#1d3f9e', ['#ff9ec4', '#8fb0ff']],
+  ['bleu-orange', 'Bleu & orange', '#1e3a8a', '#ff9a3c', ['#3b82f6', '#ff7a1a']],
+  ['vert-orange', 'Vert & orange', '#1f5f3f', '#ffa552', ['#34d399', '#ffb36b']],
+  ['jaune-bleu', 'Jaune & bleu', '#ffe066', '#1d3f9e', ['#ffcf33', '#7aa2ff']],
+  ['bleu-jaune', 'Bleu & jaune', '#1d3f9e', '#ffe066', ['#3f6ee8', '#ffd23f']],
+  ['violet-lait', 'Violet & bleu lait', '#3b1f6b', '#bcd7ff', ['#7c4ddb', '#8fb8ff']],
+  ['peche', 'Pêche & bordeaux', '#ffd9c2', '#6b1a2b', ['#ffb08a', '#e0607a']],
+  ['menthe', 'Menthe & forêt', '#cff5e3', '#1f4d36', ['#8be3bd', '#5fbf8f']],
+  ['lavande', 'Lavande & indigo', '#e6dcff', '#2e2a7a', ['#bba6ff', '#8f9bff']],
+  ['creme', 'Crème & chocolat', '#f6ecd9', '#4a2c1a', ['#e8c99a', '#c98b5a']],
+  ['brique', 'Brique & crème', '#a33b2b', '#fbeedd', ['#d4573f', '#f2a65a']],
+  ['neon', 'Néon', '#050505', '#39ff88', ['#00ff9d', '#00c8ff']],
+  ['ocean', 'Océan', '#06213b', '#5ee7df', ['#1a6fd1', '#2ed1c4']],
+  ['sunset', 'Coucher de soleil', '#c2410c', '#fff1b8', ['#ff7a2e', '#ffcf5a']]
+];
+const PALETTE = ['#3b82f6', '#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#eab308'];
+const FONTS = [
+  ['Moderne', '"Segoe UI", system-ui, sans-serif'], ['Arrondie', '"Segoe UI Variable Display", "Nunito", "Segoe UI", sans-serif'],
+  ['Classique', 'Georgia, "Times New Roman", serif'], ['Compacte', 'Bahnschrift, "Arial Narrow", sans-serif'],
+  ['Machine à écrire', '"Cascadia Code", Consolas, monospace'], ['Manuscrite', '"Segoe Print", "Comic Sans MS", cursive']
+];
+const CURSORS = [['normal', 'Normal'], ['rond', 'Rond'], ['croix', 'Croix'], ['cible', 'Cible'], ['etoile', 'Étoile'], ['bonhomme', 'Bonhomme'], ['trainee', 'Traînée']];
+const FPS = [30, 60, 90, 120, 144, 160, 180, 200, 240, 0];
+const DEFAULTS = { theme: 'sombre', font: 0, size: 16, ui: 100, hideDone: false, cursor: 'rond', animations: true, bgAnim: true, bgInt: 1,
+  splash: true, confetti: true, sounds: true, character: true, fps: 60, lang: 'fr' };
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+  sub: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v9a3 3 0 0 0 3 3h9M15 13l3 3-3 3"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>'
+};
+const uid = () => Math.random().toString(36).slice(2, 10);
+let D = { version: 1, settings: { ...DEFAULTS }, devoirs: [] };
+let sel = null, mtime = 0, saveTimer = null, dirty = false, focusAfter = null, pendingRemote = null, undo = null;
+const S = () => D.settings;
+const themeOf = () => THEMES.find(t => t[0] === S().theme) || THEMES[0];
+/* ================= langues ================= */
+const LANGS = [['fr', 'Français', 'fr-FR'], ['en', 'English', 'en-GB'], ['de', 'Deutsch', 'de-DE'], ['zh', '中文', 'zh-CN'], ['va', 'Valyrio (GoT)', 'en-GB'], ['es', 'Español', 'es-ES'], ['pt', 'Português', 'pt-PT'], ['ru', 'Русский', 'ru-RU'], ['ja', '日本語', 'ja-JP'], ['ar', 'العربية', 'ar'], ['it', 'Italiano', 'it-IT'], ['tr', 'Türkçe', 'tr-TR'], ['bin', '01100010', 'en-GB']];
+// chaque ligne : [français, anglais, espagnol, allemand, italien, portugais]
+const TR_ROWS = [
+  ['Couleur', 'Colour', 'Color', 'Farbe', 'Colore', 'Cor'],
+  ['Couleur de base', 'Default colour', 'Color base', 'Grundfarbe', 'Colore base', 'Cor base'],
+  ['Couleur du texte', 'Text colour', 'Color del texto', 'Textfarbe', 'Colore del testo', 'Cor do texto'],
+  ['Couleurs', 'Colours', 'Colores', 'Farben', 'Colori', 'Cores'],
+  ['Autre couleur', 'Other colour', 'Otro color', 'Andere Farbe', 'Altro colore', 'Outra cor'],
+  ['Ajouter un devoir', 'Add homework', 'Añadir deber', 'Aufgabe hinzufügen', 'Aggiungi compito', 'Adicionar trabalho'],
+  ['Paramètres', 'Settings', 'Ajustes', 'Einstellungen', 'Impostazioni', 'Definições'],
+  ['Fermer les paramètres', 'Close settings', 'Cerrar ajustes', 'Einstellungen schließen', 'Chiudi impostazioni', 'Fechar definições'],
+  ['Masquer les faits', 'Hide done', 'Ocultar hechos', 'Erledigte ausblenden', 'Nascondi fatti', 'Ocultar feitos'],
+  ['Afficher les faits', 'Show done', 'Mostrar hechos', 'Erledigte anzeigen', 'Mostra fatti', 'Mostrar feitos'],
+  ['Effacer les faits', 'Clear done', 'Borrar hechos', 'Erledigte löschen', 'Cancella fatti', 'Apagar feitos'],
+  ['Devoirs', 'Homework', 'Deberes', 'Aufgaben', 'Compiti', 'Trabalhos'],
+  ['nouvelle ligne', 'new line', 'nueva línea', 'neue Zeile', 'nuova riga', 'nova linha'],
+  ['en faire une sous-tâche', 'make it a subtask', 'convertir en subtarea', 'zur Unteraufgabe machen', 'trasforma in sotto-attività', 'tornar subtarefa'],
+  ['remonter en devoir', 'back to homework', 'volver a deber', 'wieder zur Aufgabe', 'torna compito', 'voltar a trabalho'],
+  ['fait / pas fait', 'done / not done', 'hecho / no hecho', 'erledigt / offen', 'fatto / non fatto', 'feito / por fazer'],
+  ['déplacer', 'move', 'mover', 'verschieben', 'sposta', 'mover'],
+  ['nouveau devoir', 'new homework', 'nuevo deber', 'neue Aufgabe', 'nuovo compito', 'novo trabalho'],
+  ['Entrée', 'Enter', 'Intro', 'Eingabe', 'Invio', 'Enter'],
+  ['Maj', 'Shift', 'Mayús', 'Umschalt', 'Maiusc', 'Shift'],
+  ['Ctrl', 'Ctrl', 'Ctrl', 'Strg', 'Ctrl', 'Ctrl'],
+  ['Langue', 'Language', 'Idioma', 'Sprache', 'Lingua', 'Idioma'],
+  ['Thème', 'Theme', 'Tema', 'Design', 'Tema', 'Tema'],
+  ['Taille', 'Size', 'Tamaño', 'Größe', 'Dimensione', 'Tamanho'],
+  ["Taille de l'interface", 'Interface size', 'Tamaño de la interfaz', 'Größe der Oberfläche', "Dimensione dell'interfaccia", 'Tamanho da interface'],
+  ['Taille du texte', 'Text size', 'Tamaño del texto', 'Textgröße', 'Dimensione del testo', 'Tamanho do texto'],
+  ["Police d'écriture", 'Font', 'Tipo de letra', 'Schriftart', 'Carattere', 'Tipo de letra'],
+  ['Curseur de la souris', 'Mouse cursor', 'Cursor del ratón', 'Mauszeiger', 'Cursore del mouse', 'Cursor do rato'],
+  ['Animations', 'Animations', 'Animaciones', 'Animationen', 'Animazioni', 'Animações'],
+  ["Coupe tout d'un coup si tu veux le calme.", 'Turns everything off at once if you want some calm.', 'Lo apaga todo de golpe si quieres calma.', 'Schaltet alles auf einmal aus, wenn du Ruhe willst.', 'Spegne tutto in un colpo se vuoi calma.', 'Desliga tudo de uma vez se quiseres calma.'],
+  ['Fond animé', 'Animated background', 'Fondo animado', 'Animierter Hintergrund', 'Sfondo animato', 'Fundo animado'],
+  ['Des ronds flous qui flottent derrière.', 'Soft blurry circles floating behind.', 'Círculos borrosos que flotan detrás.', 'Weiche Kreise, die im Hintergrund schweben.', 'Cerchi sfocati che fluttuano dietro.', 'Círculos desfocados a flutuar atrás.'],
+  ['Discret', 'Subtle', 'Discreto', 'Dezent', 'Discreto', 'Discreto'],
+  ['Moyen', 'Medium', 'Medio', 'Mittel', 'Medio', 'Médio'],
+  ['Fort', 'Strong', 'Fuerte', 'Stark', 'Forte', 'Forte'],
+  ['Animation au lancement', 'Launch animation', 'Animación de inicio', 'Startanimation', "Animazione all'avvio", 'Animação de abertura'],
+  ['Confettis quand je coche', 'Confetti when I tick', 'Confeti al marcar', 'Konfetti beim Abhaken', 'Coriandoli quando spunto', 'Confetti ao marcar'],
+  ['Confettis', 'Confetti', 'Confeti', 'Konfetti', 'Coriandoli', 'Confetti'],
+  ['Petit son quand je coche', 'Little sound when I tick', 'Sonido al marcar', 'Kleiner Ton beim Abhaken', 'Suono quando spunto', 'Som ao marcar'],
+  ['Son', 'Sound', 'Sonido', 'Ton', 'Suono', 'Som'],
+  ['Images par seconde', 'Frames per second', 'Imágenes por segundo', 'Bilder pro Sekunde', 'Fotogrammi al secondo', 'Imagens por segundo'],
+  ['Limite pour les animations. Ton écran ne peut pas afficher plus que sa propre fréquence.', "Limit for animations. Your screen can't show more than its own refresh rate.", 'Límite para las animaciones. Tu pantalla no puede mostrar más que su frecuencia.', 'Grenze für Animationen. Dein Bildschirm zeigt nie mehr als seine eigene Bildrate.', 'Limite per le animazioni. Lo schermo non può mostrare più della sua frequenza.', 'Limite para as animações. O ecrã não mostra mais do que a sua frequência.'],
+  ['images/s', 'fps', 'img/s', 'Bilder/s', 'fps', 'img/s'],
+  ['Illimité', 'Unlimited', 'Ilimitado', 'Unbegrenzt', 'Illimitato', 'Ilimitado'],
+  ['Le personnage', 'The character', 'El personaje', 'Die Figur', 'Il personaggio', 'A personagem'],
+  ['Personnage', 'Character', 'Personaje', 'Figur', 'Personaggio', 'Personagem'],
+  ['Coucou, dab et 6-7 toutes les 5 min, tableau toutes les 7 min, dinosaure toutes les 10 min, « Yes, good ! » quand tu coches.', 'Hello, dab and 6-7 every 5 min, board every 7 min, dinosaur every 10 min, “Yes, good!” when you tick.', 'Hola, dab y 6-7 cada 5 min, pizarra cada 7 min, dinosaurio cada 10 min, «¡Yes, good!» al marcar.', 'Hallo, Dab und 6-7 alle 5 Min., Tafel alle 7 Min., Dino alle 10 Min., „Yes, good!“ beim Abhaken.', 'Ciao, dab e 6-7 ogni 5 min, lavagna ogni 7 min, dinosauro ogni 10 min, «Yes, good!» quando spunti.', 'Olá, dab e 6-7 a cada 5 min, quadro a cada 7 min, dinossauro a cada 10 min, «Yes, good!» ao marcar.'],
+  ['Voir : coucou', 'Play: hello', 'Ver: hola', 'Zeigen: Hallo', 'Vedi: ciao', 'Ver: olá'],
+  ['Voir : tableau', 'Play: board', 'Ver: pizarra', 'Zeigen: Tafel', 'Vedi: lavagna', 'Ver: quadro'],
+  ['Voir : dinosaure', 'Play: dinosaur', 'Ver: dinosaurio', 'Zeigen: Dino', 'Vedi: dinosauro', 'Ver: dinossauro'],
+  ['Voir : yes good', 'Play: yes good', 'Ver: yes good', 'Zeigen: yes good', 'Vedi: yes good', 'Ver: yes good'],
+  ['Voir : victoire', 'Play: victory', 'Ver: victoria', 'Zeigen: Sieg', 'Vedi: vittoria', 'Ver: vitória'],
+  ['Connexion à Claude', 'Connect to Claude', 'Conexión con Claude', 'Verbindung mit Claude', 'Connessione a Claude', 'Ligação ao Claude'],
+  ['Prêt à être relié à Claude', 'Ready to connect to Claude', 'Listo para conectar con Claude', 'Bereit für Claude', 'Pronto per Claude', 'Pronto para ligar ao Claude'],
+  ['Tes devoirs sont enregistrés dans ce fichier, que Claude peut lire et modifier :', 'Your homework is saved in this file, which Claude can read and edit:', 'Tus deberes se guardan en este archivo, que Claude puede leer y editar:', 'Deine Aufgaben stehen in dieser Datei, die Claude lesen und ändern kann:', 'I tuoi compiti sono salvati in questo file, che Claude può leggere e modificare:', 'Os teus trabalhos estão neste ficheiro, que o Claude pode ler e editar:'],
+  ["Copier l'emplacement", 'Copy location', 'Copiar ubicación', 'Speicherort kopieren', 'Copia percorso', 'Copiar localização'],
+  ["Ouvre ta conversation avec Claude dans l'application Claude sur ce PC.", 'Open your chat with Claude in the Claude app on this PC.', 'Abre tu chat con Claude en la app de Claude en este PC.', 'Öffne deinen Chat mit Claude in der Claude-App auf diesem PC.', "Apri la chat con Claude nell'app Claude su questo PC.", 'Abre a conversa com o Claude na app Claude neste PC.'],
+  ['Clique sur « + », puis « Ajouter un dossier », et choisis Documents › Daily Task.', 'Click “+”, then “Add folder”, and choose Documents › Daily Task.', 'Haz clic en «+», luego «Añadir carpeta» y elige Documentos › Daily Task.', 'Klicke auf „+“, dann „Ordner hinzufügen“, und wähle Dokumente › Daily Task.', 'Clicca «+», poi «Aggiungi cartella» e scegli Documenti › Daily Task.', 'Clica em «+», depois «Adicionar pasta» e escolhe Documentos › Daily Task.'],
+  ['Demande-lui par exemple : « ajoute le DM de physique pour vendredi ». Le devoir apparaît ici en 1 à 2 secondes.', 'Ask for example: “add the physics homework for Friday”. It shows up here in 1 to 2 seconds.', 'Pídele por ejemplo: «añade el deber de física para el viernes». Aparece aquí en 1 o 2 segundos.', 'Sag zum Beispiel: „füge die Physik-Aufgabe für Freitag hinzu“. Sie erscheint hier in 1 bis 2 Sekunden.', 'Chiedi per esempio: «aggiungi il compito di fisica per venerdì». Compare qui in 1 o 2 secondi.', 'Pede por exemplo: «adiciona o trabalho de física para sexta». Aparece aqui em 1 a 2 segundos.'],
+  ['Sauvegarde', 'Backup', 'Copia de seguridad', 'Sicherung', 'Backup', 'Cópia de segurança'],
+  ['Exporter mes devoirs', 'Export my homework', 'Exportar mis deberes', 'Aufgaben exportieren', 'Esporta i compiti', 'Exportar trabalhos'],
+  ['Importer', 'Import', 'Importar', 'Importieren', 'Importa', 'Importar'],
+  ["Aucun devoir pour l'instant", 'No homework yet', 'Ningún deber por ahora', 'Noch keine Aufgaben', 'Nessun compito per ora', 'Ainda sem trabalhos'],
+  ['Clique sur « Ajouter un devoir » en haut à droite.', 'Click “Add homework” at the top right.', 'Haz clic en «Añadir deber» arriba a la derecha.', 'Klicke oben rechts auf „Aufgabe hinzufügen“.', 'Clicca «Aggiungi compito» in alto a destra.', 'Clica em «Adicionar trabalho» no canto superior direito.'],
+  ['Tout est fait 🎉', 'All done 🎉', 'Todo hecho 🎉', 'Alles erledigt 🎉', 'Tutto fatto 🎉', 'Tudo feito 🎉'],
+  ['Les devoirs faits sont masqués.', 'Finished homework is hidden.', 'Los deberes hechos están ocultos.', 'Erledigte Aufgaben sind ausgeblendet.', 'I compiti fatti sono nascosti.', 'Os trabalhos feitos estão ocultos.'],
+  ['Marquer comme fait', 'Mark as done', 'Marcar como hecho', 'Als erledigt markieren', 'Segna come fatto', 'Marcar como feito'],
+  ['Marquer comme pas fait', 'Mark as not done', 'Marcar como no hecho', 'Als offen markieren', 'Segna come non fatto', 'Marcar como por fazer'],
+  ['Titre du devoir', 'Homework title', 'Título del deber', 'Titel der Aufgabe', 'Titolo del compito', 'Título do trabalho'],
+  ['Pour le', 'Due', 'Para el', 'Fällig am', 'Per il', 'Para'],
+  ['Pour quand ?', 'Due when?', '¿Para cuándo?', 'Bis wann?', 'Per quando?', 'Para quando?'],
+  ['Ajouter une sous-tâche', 'Add a subtask', 'Añadir subtarea', 'Unteraufgabe hinzufügen', 'Aggiungi sotto-attività', 'Adicionar subtarefa'],
+  ['Supprimer', 'Delete', 'Eliminar', 'Löschen', 'Elimina', 'Apagar'],
+  ['Supprimer le devoir', 'Delete homework', 'Eliminar deber', 'Aufgabe löschen', 'Elimina compito', 'Apagar trabalho'],
+  ['Sous-tâche', 'Subtask', 'Subtarea', 'Unteraufgabe', 'Sotto-attività', 'Subtarefa'],
+  ['Supprimer la sous-tâche', 'Delete subtask', 'Eliminar subtarea', 'Unteraufgabe löschen', 'Elimina sotto-attività', 'Apagar subtarefa'],
+  ['Aucun devoir', 'No homework', 'Ningún deber', 'Keine Aufgaben', 'Nessun compito', 'Sem trabalhos'],
+  ['Encore 1 devoir à faire', '1 homework left', 'Queda 1 deber', 'Noch 1 Aufgabe offen', 'Ancora 1 compito', 'Falta 1 trabalho'],
+  ['Encore {n} devoirs à faire', '{n} homework left', 'Quedan {n} deberes', 'Noch {n} Aufgaben offen', 'Ancora {n} compiti', 'Faltam {n} trabalhos'],
+  ['{a} sur {b} faits', '{a} of {b} done', '{a} de {b} hechos', '{a} von {b} erledigt', '{a} su {b} fatti', '{a} de {b} feitos'],
+  ['En retard', 'Late', 'Atrasado', 'Überfällig', 'In ritardo', 'Atrasado'],
+  ["Aujourd'hui", 'Today', 'Hoy', 'Heute', 'Oggi', 'Hoje'],
+  ['Demain', 'Tomorrow', 'Mañana', 'Morgen', 'Domani', 'Amanhã'],
+  ['Sous-tâche supprimée', 'Subtask deleted', 'Subtarea eliminada', 'Unteraufgabe gelöscht', 'Sotto-attività eliminata', 'Subtarefa apagada'],
+  ['Devoir supprimé', 'Homework deleted', 'Deber eliminado', 'Aufgabe gelöscht', 'Compito eliminato', 'Trabalho apagado'],
+  ['Devoirs faits effacés', 'Finished homework cleared', 'Deberes hechos borrados', 'Erledigte gelöscht', 'Compiti fatti cancellati', 'Trabalhos feitos apagados'],
+  ['Emplacement copié', 'Location copied', 'Ubicación copiada', 'Speicherort kopiert', 'Percorso copiato', 'Localização copiada'],
+  ['Copie impossible : sélectionne le texte à la main', "Couldn't copy: select the text by hand", 'No se pudo copiar: selecciona el texto a mano', 'Kopieren nicht möglich: markiere den Text von Hand', 'Copia impossibile: seleziona il testo a mano', 'Não deu para copiar: seleciona o texto à mão'],
+  ['Devoirs importés', 'Homework imported', 'Deberes importados', 'Aufgaben importiert', 'Compiti importati', 'Trabalhos importados'],
+  ['Ce fichier ne contient pas de devoirs', "This file doesn't contain any homework", 'Este archivo no contiene deberes', 'Diese Datei enthält keine Aufgaben', 'Questo file non contiene compiti', 'Este ficheiro não tem trabalhos'],
+  ['Annuler', 'Undo', 'Deshacer', 'Rückgängig', 'Annulla', 'Anular'],
+  ['Enregistré ✓', 'Saved ✓', 'Guardado ✓', 'Gespeichert ✓', 'Salvato ✓', 'Guardado ✓'],
+  ["Non enregistré : l'appli est-elle ouverte ?", 'Not saved: is the app open?', 'No guardado: ¿está abierta la app?', 'Nicht gespeichert: ist die App offen?', "Non salvato: l'app è aperta?", 'Não guardado: a app está aberta?'],
+  ['Pour : ', 'For: ', 'Para: ', 'Für: ', 'Per: ', 'Para: '],
+  ['devoir sans titre', 'untitled homework', 'deber sin título', 'Aufgabe ohne Titel', 'compito senza titolo', 'trabalho sem título'],
+  ["Clique d'abord sur un devoir pour lui donner une couleur.", 'Click a homework first to give it a colour.', 'Haz clic primero en un deber para darle un color.', 'Klicke zuerst auf eine Aufgabe, um ihr eine Farbe zu geben.', 'Clicca prima su un compito per dargli un colore.', 'Clica primeiro num trabalho para lhe dar uma cor.'],
+  ['Tout est fait !', 'All done!', '¡Todo hecho!', 'Alles erledigt!', 'Tutto fatto!', 'Tudo feito!'],
+  ['Coucou !', 'Hello!', '¡Hola!', 'Hallo!', 'Ciao!', 'Olá!'],
+  ['Allez, au boulot !', "Come on, let's work!", '¡Venga, a trabajar!', 'Los, an die Arbeit!', 'Dai, al lavoro!', 'Vá, ao trabalho!'],
+  ['Thème ', 'Theme ', 'Tema ', 'Design ', 'Tema ', 'Tema '],
+  ['Couleur ', 'Colour ', 'Color ', 'Farbe ', 'Colore ', 'Cor '],
+  // noms des thèmes, polices et curseurs
+  ['Sombre', 'Dark', 'Oscuro', 'Dunkel', 'Scuro', 'Escuro'], ['Jour', 'Light', 'Claro', 'Hell', 'Chiaro', 'Claro'],
+  ['Rose & bleu', 'Pink & blue', 'Rosa y azul', 'Rosa & Blau', 'Rosa e blu', 'Rosa e azul'],
+  ['Bleu & orange', 'Blue & orange', 'Azul y naranja', 'Blau & Orange', 'Blu e arancione', 'Azul e laranja'],
+  ['Vert & orange', 'Green & orange', 'Verde y naranja', 'Grün & Orange', 'Verde e arancione', 'Verde e laranja'],
+  ['Jaune & bleu', 'Yellow & blue', 'Amarillo y azul', 'Gelb & Blau', 'Giallo e blu', 'Amarelo e azul'],
+  ['Bleu & jaune', 'Blue & yellow', 'Azul y amarillo', 'Blau & Gelb', 'Blu e giallo', 'Azul e amarelo'],
+  ['Violet & bleu lait', 'Purple & milky blue', 'Violeta y azul leche', 'Lila & Milchblau', 'Viola e blu latte', 'Roxo e azul leite'],
+  ['Pêche & bordeaux', 'Peach & burgundy', 'Melocotón y burdeos', 'Pfirsich & Bordeaux', 'Pesca e bordeaux', 'Pêssego e bordô'],
+  ['Menthe & forêt', 'Mint & forest', 'Menta y bosque', 'Minze & Wald', 'Menta e foresta', 'Menta e floresta'],
+  ['Lavande & indigo', 'Lavender & indigo', 'Lavanda e índigo', 'Lavendel & Indigo', 'Lavanda e indaco', 'Lavanda e índigo'],
+  ['Crème & chocolat', 'Cream & chocolate', 'Crema y chocolate', 'Creme & Schoko', 'Crema e cioccolato', 'Creme e chocolate'],
+  ['Brique & crème', 'Brick & cream', 'Ladrillo y crema', 'Ziegel & Creme', 'Mattone e crema', 'Tijolo e creme'],
+  ['Néon', 'Neon', 'Neón', 'Neon', 'Neon', 'Néon'], ['Océan', 'Ocean', 'Océano', 'Ozean', 'Oceano', 'Oceano'],
+  ['Coucher de soleil', 'Sunset', 'Atardecer', 'Sonnenuntergang', 'Tramonto', 'Pôr do sol'],
+  ['Moderne', 'Modern', 'Moderna', 'Modern', 'Moderno', 'Moderna'], ['Arrondie', 'Rounded', 'Redondeada', 'Rund', 'Arrotondato', 'Arredondada'],
+  ['Classique', 'Classic', 'Clásica', 'Klassisch', 'Classico', 'Clássica'], ['Compacte', 'Compact', 'Compacta', 'Kompakt', 'Compatto', 'Compacta'],
+  ['Machine à écrire', 'Typewriter', 'Máquina de escribir', 'Schreibmaschine', 'Macchina da scrivere', 'Máquina de escrever'],
+  ['Manuscrite', 'Handwritten', 'Manuscrita', 'Handschrift', 'Corsivo', 'Manuscrita'],
+  ['Normal', 'Normal', 'Normal', 'Normal', 'Normale', 'Normal'], ['Rond', 'Dot', 'Punto', 'Punkt', 'Punto', 'Ponto'],
+  ['Croix', 'Cross', 'Cruz', 'Kreuz', 'Croce', 'Cruz'], ['Cible', 'Target', 'Diana', 'Zielscheibe', 'Bersaglio', 'Alvo'],
+  ['Étoile', 'Star', 'Estrella', 'Stern', 'Stella', 'Estrela'], ['Bonhomme', 'Stickman', 'Monigote', 'Strichmännchen', 'Omino', 'Boneco'],
+  ['Traînée', 'Trail', 'Estela', 'Spur', 'Scia', 'Rasto']
+];
+const TR = {};
+const EXTRA = {
+zh: [
+/*0*/ '颜色', '默认颜色', '文字颜色', '颜色', '其他颜色', '添加作业', '设置', '关闭设置', '隐藏已完成', '显示已完成',
+/*10*/ '清除已完成', '作业', '换行', '变成子任务', '变回作业', '完成 / 未完成', '移动', '新作业', '回车', 'Shift',
+/*20*/ 'Ctrl', '语言', '主题', '大小', '界面大小', '文字大小', '字体', '鼠标指针', '动画', '想安静的话，一键全部关闭。',
+/*30*/ '动态背景', '背景里漂浮的模糊圆圈。', '低', '中', '高', '启动动画', '打勾时撒彩纸', '彩纸', '打勾时的小音效', '声音',
+/*40*/ '每秒帧数', '动画的帧数上限。屏幕无法显示超过自身刷新率的帧数。', '帧/秒', '无限制', '小人', '小人', '每 5 分钟打招呼、跳 dab 和 6-7，每 7 分钟举黑板，每 10 分钟恐龙出现，打勾时说「Yes, good!」。', '播放：打招呼', '播放：黑板', '播放：恐龙',
+/*50*/ '播放：yes good', '播放：胜利', '连接 Claude', '可以连接 Claude', '你的作业保存在这个文件里，Claude 可以读取和修改：', '复制路径', '在这台电脑上的 Claude 应用里打开和 Claude 的对话。', '点击「+」，然后「添加文件夹」，选择 文档 › Daily Task。', '比如对它说：「加上星期五要交的物理作业」。1 到 2 秒后作业就会出现在这里。', '备份',
+/*60*/ '导出作业', '导入', '还没有作业', '点击右上角的「添加作业」。', '全部完成 🎉', '已完成的作业已隐藏。', '标记为已完成', '标记为未完成', '作业标题', '截止',
+/*70*/ '什么时候交？', '添加子任务', '删除', '删除作业', '子任务', '删除子任务', '没有作业', '还剩 1 项作业', '还剩 {n} 项作业', '已完成 {a} / {b}',
+/*80*/ '已逾期', '今天', '明天', '子任务已删除', '作业已删除', '已清除完成的作业', '路径已复制', '无法复制：请手动选择文字', '作业已导入', '这个文件里没有作业',
+/*90*/ '撤销', '已保存 ✓', '未保存：应用开着吗？', '对象：', '无标题作业', '先点击一项作业，再给它选颜色。', '全部完成！', '你好！', '来吧，开工！', '主题 ',
+/*100*/ '颜色 ', '深色', '浅色', '粉与蓝', '蓝与橙', '绿与橙', '黄与蓝', '蓝与黄', '紫与奶蓝', '桃与酒红',
+/*110*/ '薄荷与森林', '薰衣草与靛蓝', '奶油与巧克力', '砖红与奶油', '霓虹', '海洋', '日落', '现代', '圆润', '经典',
+/*120*/ '紧凑', '打字机', '手写', '普通', '圆点', '十字', '靶心', '星星', '小人', '拖尾'
+],
+ja: [
+/*0*/ '色', '基本の色', '文字の色', '色', 'ほかの色', '宿題を追加', '設定', '設定を閉じる', '完了を隠す', '完了を表示',
+/*10*/ '完了を消す', '宿題', '改行', 'サブタスクにする', '宿題に戻す', '完了 / 未完了', '移動', '新しい宿題', 'Enter', 'Shift',
+/*20*/ 'Ctrl', '言語', 'テーマ', 'サイズ', '画面のサイズ', '文字のサイズ', 'フォント', 'マウスカーソル', 'アニメーション', '静かにしたいときは一度に全部オフ。',
+/*30*/ '動く背景', '後ろでふわふわ浮かぶぼかした丸。', '控えめ', '普通', '強め', '起動アニメーション', 'チェックで紙吹雪', '紙吹雪', 'チェックで小さな音', '音',
+/*40*/ 'フレームレート', 'アニメーションの上限。画面は自分のリフレッシュレート以上は表示できません。', 'fps', '無制限', 'キャラクター', 'キャラクター', '5分ごとにあいさつ・dab・6-7、7分ごとに黒板、10分ごとに恐竜、チェックすると「Yes, good!」。', '再生：あいさつ', '再生：黒板', '再生：恐竜',
+/*50*/ '再生：yes good', '再生：勝利', 'Claude と接続', 'Claude と接続できます', '宿題はこのファイルに保存され、Claude が読んで編集できます：', '場所をコピー', 'この PC の Claude アプリで Claude との会話を開いて。', '「+」→「フォルダーを追加」で ドキュメント › Daily Task を選んで。', '例えば「金曜の物理の宿題を追加して」と頼むと、1〜2秒でここに出ます。', 'バックアップ',
+/*60*/ '宿題を書き出す', '読み込む', 'まだ宿題はありません', '右上の「宿題を追加」をクリック。', '全部終わり 🎉', '終わった宿題は隠れています。', '完了にする', '未完了にする', '宿題のタイトル', '期限',
+/*70*/ 'いつまで？', 'サブタスクを追加', '削除', '宿題を削除', 'サブタスク', 'サブタスクを削除', '宿題なし', 'あと 1 つ', 'あと {n} つ', '{b} 個中 {a} 個完了',
+/*80*/ '期限切れ', '今日', '明日', 'サブタスクを削除しました', '宿題を削除しました', '終わった宿題を消しました', '場所をコピーしました', 'コピーできません：手で選択してね', '宿題を読み込みました', 'このファイルには宿題がありません',
+/*90*/ '元に戻す', '保存しました ✓', '保存できません：アプリは開いてる？', '対象：', '無題の宿題', '先に宿題をクリックしてから色を選んで。', '全部終わり！', 'やあ！', 'さあ、やろう！', 'テーマ ',
+/*100*/ '色 ', 'ダーク', 'ライト', 'ピンク & ブルー', 'ブルー & オレンジ', 'グリーン & オレンジ', 'イエロー & ブルー', 'ブルー & イエロー', 'パープル & ミルクブルー', 'ピーチ & ボルドー',
+/*110*/ 'ミント & フォレスト', 'ラベンダー & インディゴ', 'クリーム & チョコ', 'レンガ & クリーム', 'ネオン', 'オーシャン', '夕焼け', 'モダン', '丸ゴシック', 'クラシック',
+/*120*/ 'コンパクト', 'タイプライター', '手書き', 'ふつう', '丸', '十字', '的', '星', '棒人間', '残像'
+],
+ru: [
+/*0*/ 'Цвет', 'Основной цвет', 'Цвет текста', 'Цвета', 'Другой цвет', 'Добавить задание', 'Настройки', 'Закрыть настройки', 'Скрыть сделанные', 'Показать сделанные',
+/*10*/ 'Удалить сделанные', 'Задания', 'новая строка', 'сделать подзадачей', 'вернуть в задания', 'сделано / не сделано', 'переместить', 'новое задание', 'Enter', 'Shift',
+/*20*/ 'Ctrl', 'Язык', 'Тема', 'Размер', 'Размер интерфейса', 'Размер текста', 'Шрифт', 'Курсор мыши', 'Анимации', 'Выключает всё сразу, если хочешь тишины.',
+/*30*/ 'Живой фон', 'Размытые круги, плавающие на фоне.', 'Слабо', 'Средне', 'Сильно', 'Анимация при запуске', 'Конфетти при отметке', 'Конфетти', 'Звук при отметке', 'Звук',
+/*40*/ 'Кадров в секунду', 'Предел для анимаций. Экран не покажет больше своей частоты.', 'кадр/с', 'Без ограничений', 'Человечек', 'Человечек', 'Привет, дэб и 6-7 каждые 5 мин, доска каждые 7 мин, динозавр каждые 10 мин, «Yes, good!» при отметке.', 'Показать: привет', 'Показать: доска', 'Показать: динозавр',
+/*50*/ 'Показать: yes good', 'Показать: победа', 'Связь с Claude', 'Готово к связи с Claude', 'Твои задания хранятся в этом файле, Claude может его читать и менять:', 'Копировать путь', 'Открой чат с Claude в приложении Claude на этом ПК.', 'Нажми «+», затем «Добавить папку» и выбери Документы › Daily Task.', 'Попроси, например: «добавь физику на пятницу». Задание появится здесь через 1–2 секунды.', 'Резервная копия',
+/*60*/ 'Экспорт заданий', 'Импорт', 'Пока нет заданий', 'Нажми «Добавить задание» справа вверху.', 'Всё сделано 🎉', 'Сделанные задания скрыты.', 'Отметить как сделанное', 'Отметить как несделанное', 'Название задания', 'Срок',
+/*70*/ 'К какому дню?', 'Добавить подзадачу', 'Удалить', 'Удалить задание', 'Подзадача', 'Удалить подзадачу', 'Нет заданий', 'Осталось 1 задание', 'Осталось заданий: {n}', 'Сделано {a} из {b}',
+/*80*/ 'Просрочено', 'Сегодня', 'Завтра', 'Подзадача удалена', 'Задание удалено', 'Сделанные удалены', 'Путь скопирован', 'Не удалось скопировать: выдели текст вручную', 'Задания импортированы', 'В этом файле нет заданий',
+/*90*/ 'Отменить', 'Сохранено ✓', 'Не сохранено: приложение открыто?', 'Для: ', 'задание без названия', 'Сначала нажми на задание, чтобы выбрать ему цвет.', 'Всё сделано!', 'Привет!', 'Давай, за работу!', 'Тема ',
+/*100*/ 'Цвет ', 'Тёмная', 'Светлая', 'Розовый и синий', 'Синий и оранжевый', 'Зелёный и оранжевый', 'Жёлтый и синий', 'Синий и жёлтый', 'Фиолетовый и молочно-голубой', 'Персик и бордо',
+/*110*/ 'Мята и лес', 'Лаванда и индиго', 'Крем и шоколад', 'Кирпич и крем', 'Неон', 'Океан', 'Закат', 'Современный', 'Округлый', 'Классический',
+/*120*/ 'Компактный', 'Пишущая машинка', 'Рукописный', 'Обычный', 'Точка', 'Крест', 'Мишень', 'Звезда', 'Человечек', 'Шлейф'
+],
+ar: [
+/*0*/ 'اللون', 'اللون الأساسي', 'لون النص', 'الألوان', 'لون آخر', 'إضافة واجب', 'الإعدادات', 'إغلاق الإعدادات', 'إخفاء المنجز', 'إظهار المنجز',
+/*10*/ 'حذف المنجز', 'الواجبات', 'سطر جديد', 'تحويل إلى مهمة فرعية', 'إرجاع إلى واجب', 'منجز / غير منجز', 'نقل', 'واجب جديد', 'Enter', 'Shift',
+/*20*/ 'Ctrl', 'اللغة', 'المظهر', 'الحجم', 'حجم الواجهة', 'حجم النص', 'الخط', 'مؤشر الفأرة', 'الرسوم المتحركة', 'يوقف كل شيء دفعة واحدة إن أردت الهدوء.',
+/*30*/ 'خلفية متحركة', 'دوائر ضبابية تطفو في الخلفية.', 'خفيف', 'متوسط', 'قوي', 'حركة البداية', 'قصاصات ملونة عند التأشير', 'قصاصات ملونة', 'صوت صغير عند التأشير', 'الصوت',
+/*40*/ 'إطارات في الثانية', 'حد الرسوم المتحركة. لا تعرض شاشتك أكثر من ترددها.', 'إطار/ث', 'بلا حد', 'الشخصية', 'الشخصية', 'تحية ودَب و6-7 كل 5 دقائق، سبورة كل 7 دقائق، ديناصور كل 10 دقائق، و«Yes, good!» عند التأشير.', 'عرض: التحية', 'عرض: السبورة', 'عرض: الديناصور',
+/*50*/ 'عرض: yes good', 'عرض: الفوز', 'الربط مع Claude', 'جاهز للربط مع Claude', 'واجباتك محفوظة في هذا الملف، ويستطيع Claude قراءته وتعديله:', 'نسخ المسار', 'افتح محادثتك مع Claude في تطبيق Claude على هذا الحاسوب.', 'اضغط «+» ثم «إضافة مجلد» واختر المستندات › Daily Task.', 'اطلب مثلًا: «أضف واجب الفيزياء ليوم الجمعة». يظهر هنا خلال ثانية أو ثانيتين.', 'النسخ الاحتياطي',
+/*60*/ 'تصدير واجباتي', 'استيراد', 'لا توجد واجبات بعد', 'اضغط «إضافة واجب» في الأعلى.', 'كل شيء منجز 🎉', 'الواجبات المنجزة مخفية.', 'تحديد كمنجز', 'تحديد كغير منجز', 'عنوان الواجب', 'الموعد',
+/*70*/ 'متى؟', 'إضافة مهمة فرعية', 'حذف', 'حذف الواجب', 'مهمة فرعية', 'حذف المهمة الفرعية', 'لا واجبات', 'بقي واجب واحد', 'بقي {n} واجبات', 'أُنجز {a} من {b}',
+/*80*/ 'متأخر', 'اليوم', 'غدًا', 'حُذفت المهمة الفرعية', 'حُذف الواجب', 'حُذفت الواجبات المنجزة', 'تم نسخ المسار', 'تعذّر النسخ: حدّد النص يدويًا', 'تم استيراد الواجبات', 'هذا الملف لا يحتوي على واجبات',
+/*90*/ 'تراجع', 'تم الحفظ ✓', 'لم يُحفظ: هل التطبيق مفتوح؟', 'لـ: ', 'واجب بلا عنوان', 'اضغط أولًا على واجب لتختار له لونًا.', 'كل شيء منجز!', 'مرحبًا!', 'هيا، إلى العمل!', 'المظهر ',
+/*100*/ 'اللون ', 'داكن', 'فاتح', 'وردي وأزرق', 'أزرق وبرتقالي', 'أخضر وبرتقالي', 'أصفر وأزرق', 'أزرق وأصفر', 'بنفسجي وأزرق حليبي', 'خوخي وعنابي',
+/*110*/ 'نعناع وغابة', 'لافندر ونيلي', 'كريمي وشوكولاتة', 'طوبي وكريمي', 'نيون', 'محيط', 'غروب', 'حديث', 'مستدير', 'كلاسيكي',
+/*120*/ 'مضغوط', 'آلة كاتبة', 'بخط اليد', 'عادي', 'نقطة', 'صليب', 'هدف', 'نجمة', 'رجل عصوي', 'أثر'
+],
+tr: [
+/*0*/ 'Renk', 'Temel renk', 'Yazı rengi', 'Renkler', 'Başka renk', 'Ödev ekle', 'Ayarlar', 'Ayarları kapat', 'Bitenleri gizle', 'Bitenleri göster',
+/*10*/ 'Bitenleri sil', 'Ödevler', 'yeni satır', 'alt görev yap', 'ödeve geri al', 'bitti / bitmedi', 'taşı', 'yeni ödev', 'Enter', 'Shift',
+/*20*/ 'Ctrl', 'Dil', 'Tema', 'Boyut', 'Arayüz boyutu', 'Yazı boyutu', 'Yazı tipi', 'Fare imleci', 'Animasyonlar', 'Sessizlik istersen hepsini birden kapatır.',
+/*30*/ 'Hareketli arka plan', 'Arkada süzülen bulanık daireler.', 'Hafif', 'Orta', 'Güçlü', 'Açılış animasyonu', 'İşaretleyince konfeti', 'Konfeti', 'İşaretleyince küçük ses', 'Ses',
+/*40*/ 'Saniyedeki kare', 'Animasyon sınırı. Ekranın kendi yenileme hızından fazlasını gösteremez.', 'fps', 'Sınırsız', 'Karakter', 'Karakter', 'Her 5 dk selam, dab ve 6-7, her 7 dk tahta, her 10 dk dinozor, işaretleyince «Yes, good!».', 'Oynat: selam', 'Oynat: tahta', 'Oynat: dinozor',
+/*50*/ 'Oynat: yes good', 'Oynat: zafer', 'Claude bağlantısı', 'Claude\'a bağlanmaya hazır', 'Ödevlerin bu dosyada, Claude okuyup değiştirebilir:', 'Konumu kopyala', 'Bu bilgisayardaki Claude uygulamasında Claude sohbetini aç.', '«+», sonra «Klasör ekle»ye tıkla ve Belgeler › Daily Task seç.', 'Örneğin iste: «cuma için fizik ödevini ekle». 1-2 saniyede burada çıkar.', 'Yedek',
+/*60*/ 'Ödevlerimi dışa aktar', 'İçe aktar', 'Henüz ödev yok', 'Sağ üstteki «Ödev ekle»ye tıkla.', 'Hepsi bitti 🎉', 'Biten ödevler gizli.', 'Bitti olarak işaretle', 'Bitmedi olarak işaretle', 'Ödev başlığı', 'Teslim',
+/*70*/ 'Ne zamana?', 'Alt görev ekle', 'Sil', 'Ödevi sil', 'Alt görev', 'Alt görevi sil', 'Ödev yok', '1 ödev kaldı', '{n} ödev kaldı', '{b} ödevden {a} tanesi bitti',
+/*80*/ 'Gecikti', 'Bugün', 'Yarın', 'Alt görev silindi', 'Ödev silindi', 'Biten ödevler silindi', 'Konum kopyalandı', 'Kopyalanamadı: metni elle seç', 'Ödevler içe aktarıldı', 'Bu dosyada ödev yok',
+/*90*/ 'Geri al', 'Kaydedildi ✓', 'Kaydedilmedi: uygulama açık mı?', 'Şunun için: ', 'başlıksız ödev', 'Renk vermek için önce bir ödeve tıkla.', 'Hepsi bitti!', 'Selam!', 'Hadi, işe koyul!', 'Tema ',
+/*100*/ 'Renk ', 'Koyu', 'Açık', 'Pembe & mavi', 'Mavi & turuncu', 'Yeşil & turuncu', 'Sarı & mavi', 'Mavi & sarı', 'Mor & süt mavisi', 'Şeftali & bordo',
+/*110*/ 'Nane & orman', 'Lavanta & çivit', 'Krem & çikolata', 'Tuğla & krem', 'Neon', 'Okyanus', 'Gün batımı', 'Modern', 'Yuvarlak', 'Klasik',
+/*120*/ 'Kompakt', 'Daktilo', 'El yazısı', 'Normal', 'Nokta', 'Çarpı', 'Hedef', 'Yıldız', 'Çöp adam', 'İz'
+],
+// Haut valyrien (Game of Thrones). Le vocabulaire officiel est petit : quelques mots sont inventés dans son style.
+va: [
+/*0*/ 'Tolvys', 'Tolvys ēza', 'Tolvys udrire', 'Tolvyssa', 'Tolvys mirre', 'Ēza mazverdagon', 'Bōsa', 'Bōsa ūndegon', 'Ēza ilagon', 'Ēza ūndegon',
+/*10*/ 'Ēza sōvegon', 'Ēzi', 'udra ōños', 'ēza naejot', 'ēza ēzot', 'gīmigon / daor', 'jemagon', 'ēza ōños', 'Enter', 'Shift',
+/*20*/ 'Ctrl', 'Udrir', 'Tolvys', 'Hāre', 'Hāre lēkia', 'Hāre udrire', 'Udrir kessa', 'Lenton', 'Ezīmio', 'Kostilus daor : skorī ezīmio sōvegon.',
+/*30*/ 'Ezīmio tegōñe', 'Dāeri hūrie hen tegōñe.', 'Dōre', 'Rōvē', 'Kostōba', 'Ezīmio ilagon', 'Dāeri sōvegon', 'Dāeri', 'Rijes lento', 'Rijes',
+/*40*/ 'Kēli syt ñuhys', 'Ezīmio jentys. Lenton daor kostas hāre ūndegon.', 'kēli', 'Jentys daor', 'Valonqar', 'Valonqar', 'Rytsas, dab se 6-7 (5 mīnāje), tegōñe (7), zaldrīzes (10), « Kessa ! » gīmigon.', 'Ūndegon: rytsas', 'Ūndegon: tegōñe', 'Ūndegon: zaldrīzes',
+/*50*/ 'Ūndegon: kessa', 'Ūndegon: vēzos', 'Claude ūndegon', 'Kessa : Claude ūndegon', 'Ēzi hen gēlenka issi, Claude ūndegon se ēza kostas:', 'Lenton ūndegon', 'Claude rytsas hen lēkia.', '« + » ōños, « Ēza mazverdagon », Documents › Daily Task.', 'Ivestragī: « ēza Venerī mazverdagon ». Ēza ilagon 1–2 tubī.', 'Gēlenka',
+/*60*/ 'Ēzi jemagon', 'Ēzi mazverdagon', 'Ēzi daor issi', '« Ēza mazverdagon » ūndegon.', 'Skorī gīmigon 🎉', 'Ēzi gīmigon ilagon.', 'Kessa', 'Daor', 'Brōzis ēzos', 'Tubis',
+/*70*/ 'Skoriot tubis?', 'Naejot mazverdagon', 'Sōvegon', 'Ēza sōvegon', 'Naejot', 'Naejot sōvegon', 'Ēzi daor', 'Mēre ēza', '{n} ēzi', '{a} / {b} gīmigon',
+/*80*/ 'Ōños', 'Tubī', 'Tubī ōños', 'Naejot sōvegon', 'Ēza sōvegon', 'Ēzi gīmigon sōvegon', 'Lenton kessa', 'Daor: udrir ūndegon', 'Ēzi mazverdagon', 'Ēzi daor issi',
+/*90*/ 'Daor', 'Kessa ✓', 'Daor: lēkia ūndegon?', 'Ēza: ', 'ēza brōzis daor', 'Ēza ūndegon, tolvys mazverdagon.', 'Skorī gīmigon!', 'Rytsas!', 'Valar dohaeris!', 'Tolvys ',
+/*100*/ 'Tolvys ', 'Bantis', 'Tubis', 'Rōvas & zaldrīzes', 'Embar & perzys', 'Gēlenka & perzys', 'Āeksio & embar', 'Embar & āeksio', 'Īlvos & embar', 'Kēlio & rōvas',
+/*110*/ 'Gēlenka & ondos', 'Īlvos & bantis', 'Kēlio & mēre', 'Perzys & kēlio', 'Dracarys', 'Embar', 'Vēzos ilagon', 'Ōños', 'Dōre', 'Valyrio',
+/*120*/ 'Hāre dōre', 'Udrir brōzis', 'Ondos udrir', 'Kessa', 'Ondos', 'Kris', 'Jentys', 'Kēlio', 'Valonqar', 'Perzys'
+]
+};
+['en', 'es', 'de', 'it', 'pt'].forEach((code, j) => { TR[code] = {}; TR_ROWS.forEach(r => { TR[code][r[0]] = r[j + 1]; }); });
+for (const code in EXTRA) { TR[code] = {}; TR_ROWS.forEach((r, i) => { TR[code][r[0]] = EXTRA[code][i]; }); }
+// binaire (pour la vanne) : chaque mot anglais devient le code binaire de sa première lettre, les nombres passent en binaire
+const toBin = n => (+n).toString(2);
+const binNums = str => String(str).replace(/\d+/g, toBin);
+TR.bin = {}; TR_ROWS.forEach(r => { TR.bin[r[0]] = r[1].replace(/\{(\w)\}|[A-Za-z][\w'’-]*/g, (m, v) => v ? m : m.charCodeAt(0).toString(2)); });
+function tr(fr, vars) {
+  const l = (typeof D !== 'undefined' && D.settings && D.settings.lang) || 'fr';
+  let s = (TR[l] && TR[l][fr]) || fr;
+  if (vars) for (const k in vars) s = s.replace('{' + k + '}', l === 'bin' ? toBin(vars[k]) : vars[k]);
+  return s;
+}
+const locale = () => (LANGS.find(x => x[0] === ((D.settings && D.settings.lang) || 'fr')) || LANGS[0])[2];
+// traduit les textes fixes de la page (en gardant le français d'origine en mémoire)
+const ORIG = new WeakMap();
+const SKIP = '#list, #clock, #date, #stTxt, #stSub, #dataPath, #toastTxt, #saved, #colorHint, #uiScaleV, #txtSizeV, #bHide, #themes, #fonts, #cursors, #bgInt, #fps, #langs, script, style, .brand';
+function translatePage() {
+  const roots = [document.querySelector('#app'), document.querySelector('#drawer'), document.querySelector('#toast')];
+  for (const root of roots) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) {
+      if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest(SKIP))) continue;
+      if (!ORIG.has(n)) ORIG.set(n, n.nodeValue);
+      const o = ORIG.get(n), core = o.trim();
+      n.nodeValue = o.replace(core, tr(core));
+    }
+    root.querySelectorAll('[aria-label], [title]').forEach(el => {
+      if (el.closest('#list')) return;
+      for (const a of ['aria-label', 'title']) {
+        if (!el.hasAttribute(a)) continue;
+        const key = 'data-fr-' + a; if (!el.hasAttribute(key)) el.setAttribute(key, el.getAttribute(a));
+        el.setAttribute(a, tr(el.getAttribute(key)));
+      }
+    });
+  }
+  const L = (D.settings && D.settings.lang) || 'fr';
+  document.documentElement.lang = L === 'bin' ? 'en' : L === 'va' ? 'x-valyrian' : L;
+  document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.classList.toggle('lang-bin', L === 'bin');
+}
+
+
+/* ================= stockage ================= */
+const API = location.protocol.startsWith('http');
+async function load() {
+  if (API) { try { const r = await fetch('api/data'); const j = await r.json(); mtime = j.mtime || 0; if (j.data) D = merge(j.data); return; } catch (e) {} }
+  try { const s = localStorage.getItem('dailytask'); if (s) D = merge(JSON.parse(s)); } catch (e) {}
+}
+function merge(d) {
+  d = d || {};
+  d.settings = Object.assign({ ...DEFAULTS }, d.settings || {});
+  if (d.settings.theme === 'dark') d.settings.theme = 'sombre';
+  if (d.settings.theme === 'light') d.settings.theme = 'jour';
+  d.devoirs = (d.devoirs || []).map(x => ({ id: x.id || uid(), titre: x.titre || '', fait: !!x.fait, couleur: x.couleur || '', pour: x.pour || '',
+    sous: (x.sous || []).map(s => ({ id: s.id || uid(), titre: s.titre || '', fait: !!s.fait })) }));
+  return d;
+}
+function save() {
+  dirty = true; clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const body = JSON.stringify(D, null, 2);
+    try { localStorage.setItem('dailytask', body); } catch (e) {}
+    if (API) {
+      try { const r = await fetch('api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); const j = await r.json(); mtime = j.mtime || mtime; }
+      catch (e) { $('#saved').textContent = tr("Non enregistré : l'appli est-elle ouverte ?"); return; }
+    }
+    dirty = false; $('#saved').textContent = tr('Enregistré ✓');
+    setTimeout(() => { if (!dirty) $('#saved').textContent = ''; }, 1500);
+  }, 350);
+}
+async function poll() {
+  if (!API || dirty) return;
+  try { const r = await fetch('api/data?since=' + mtime); const j = await r.json(); if (j.changed) { mtime = j.mtime; pendingRemote = merge(j.data); applyRemote(); } } catch (e) {}
+}
+function applyRemote() {
+  if (!pendingRemote) return;
+  if (document.activeElement && document.activeElement.classList.contains('t')) return;
+  D = pendingRemote; pendingRemote = null; applySettings(); render();
+}
+document.addEventListener('focusout', () => setTimeout(applyRemote, 50));
+
+/* ================= réglages ================= */
+function lum(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
+function applySettings() {
+  buildLists();
+  const s = S(), th = themeOf(), root = document.documentElement.style;
+  root.setProperty('--bg', th[2]); root.setProperty('--ink', th[3]);
+  root.colorScheme = lum(th[2]) < .5 ? 'dark' : 'light';
+  root.setProperty('--font', (FONTS[s.font] || FONTS[0])[1]);
+  root.setProperty('--size', s.size + 'px');
+  $('#app').style.zoom = s.ui / 100;
+  $('#uiScale').value = s.ui; $('#uiScaleV').textContent = s.ui + ' %';
+  $('#txtSize').value = s.size; $('#txtSizeV').textContent = s.size + ' px';
+  $('#bHide').textContent = tr(s.hideDone ? 'Afficher les faits' : 'Masquer les faits');
+  document.querySelectorAll('.th').forEach(b => b.classList.toggle('on', b.dataset.t === s.theme));
+  document.querySelectorAll('#fonts button').forEach((b, i) => b.classList.toggle('on', i === s.font));
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.l === s.lang));
+  document.querySelectorAll('#cursors button').forEach(b => b.classList.toggle('on', b.dataset.c === s.cursor));
+  document.querySelectorAll('#bgInt button').forEach((b, i) => b.classList.toggle('on', i === s.bgInt));
+  document.querySelectorAll('.sw2').forEach(b => b.setAttribute('aria-checked', String(!!s[b.dataset.k])));
+  $('#fps').value = String(s.fps);
+  Blobs.setup(); Cursor.setup();
+}
+const CUR_ICON = {
+  normal: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor"/></svg>',
+  rond: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>',
+  croix: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>',
+  cible: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
+  etoile: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></svg>',
+  bonhomme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.6"/><path d="M12 8v7M12 15l-4 6M12 15l4 6M12 10l-5 3M12 10l5 3"/></svg>',
+  trainee: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="17" cy="7" r="3.5"/><circle cx="11" cy="12" r="2.3" opacity=".6"/><circle cx="6.5" cy="16.5" r="1.4" opacity=".35"/></svg>'
+};
+let builtLang = null;
+function buildLists() {
+  if (builtLang === S().lang) return; builtLang = S().lang;
+  $('#langs').innerHTML = LANGS.map(l => `<button data-l="${l[0]}" lang="${l[0]}">${l[1]}</button>`).join('');
+  $('#themes').innerHTML = THEMES.map(t => `<button class="th" data-t="${t[0]}" aria-label="${tr('Thème ')}${tr(t[1])}"><span style="background:${t[2]};color:${t[3]}">Aa</span>${tr(t[1])}</button>`).join('');
+  $('#fonts').innerHTML = FONTS.map((f, i) => `<button data-f="${i}" style="font-family:${f[1].replace(/"/g, '&quot;')}">${tr(f[0])}</button>`).join('');
+  $('#cursors').innerHTML = CURSORS.map(c => `<button data-c="${c[0]}">${CUR_ICON[c[0]]}${tr(c[1])}</button>`).join('');
+  $('#bgInt').innerHTML = ['Discret', 'Moyen', 'Fort'].map((n, i) => `<button data-i="${i}">${tr(n)}</button>`).join('');
+  $('#fps').innerHTML = FPS.map(f => `<option value="${f}">${f ? f + ' ' + tr('images/s') : tr('Illimité')}</option>`).join('');
+  $('#palette').innerHTML = PALETTE.map(c => `<button class="sw" data-color="${c}" style="background:${c}" aria-label="${tr('Couleur ')}${c}"></button>`).join('')
+    + `<label class="sw custom" title="${tr('Autre couleur')}"><input type="color" id="customColor" aria-label="${tr('Autre couleur')}"></label>`;
+  translatePage();
+}
+$('#langs').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; S().lang = b.dataset.l; applySettings(); render(); tick(); save(); });
+$('#themes').addEventListener('click', e => { const b = e.target.closest('.th'); if (!b) return; S().theme = b.dataset.t; applySettings(); save(); });
+$('#fonts').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; S().font = +b.dataset.f; applySettings(); save(); });
+$('#cursors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S().cursor = b.dataset.c; applySettings(); save(); });
+$('#bgInt').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; S().bgInt = +b.dataset.i; applySettings(); save(); });
+$('#uiScale').addEventListener('input', e => { S().ui = +e.target.value; applySettings(); save(); });
+$('#txtSize').addEventListener('input', e => { S().size = +e.target.value; applySettings(); save(); });
+$('#fps').addEventListener('change', e => { S().fps = +e.target.value; save(); });
+document.querySelectorAll('.sw2').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; S()[k] = !S()[k]; applySettings(); save(); }));
+function openDrawer(on) { $('#drawer').classList.toggle('on', on); $('#scrim').classList.toggle('on', on); }
+$('#bReglages').addEventListener('click', e => { e.stopPropagation(); openDrawer(true); });
+$('#bClose').addEventListener('click', () => openDrawer(false));
+$('#scrim').addEventListener('click', () => openDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { openDrawer(false); closeMenus(); } });
+$('#tests').addEventListener('click', e => { const b = e.target.closest('[data-scene]'); if (!b) return; openDrawer(false); setTimeout(() => Perso.play(b.dataset.scene, true), 350); });
+$('#bCopyPath').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#dataPath').textContent); toast('Emplacement copié', false); } catch (e) { toast('Copie impossible : sélectionne le texte à la main', false); } });
+$('#bExport').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }));
+  a.download = 'daily-task-sauvegarde.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('#fImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = merge(JSON.parse(await f.text())); undo = JSON.stringify(D.devoirs); D.devoirs = d.devoirs; save(); render(); toast('Devoirs importés'); }
+  catch (err) { toast('Ce fichier ne contient pas de devoirs', false); }
+  e.target.value = '';
+});
+if (API) fetch('api/info').then(r => r.json()).then(j => { if (j.dataFile) $('#dataPath').textContent = j.dataFile; }).catch(() => {});
+
+/* ================= menu couleur ================= */
+function closeMenus() { $('#mCouleur').classList.remove('open'); $('#bCouleur').setAttribute('aria-expanded', 'false'); }
+$('#bCouleur').addEventListener('mousedown', e => e.preventDefault());
+$('#bCouleur').addEventListener('click', e => { e.stopPropagation(); const open = !$('#mCouleur').classList.contains('open'); closeMenus(); $('#mCouleur').classList.toggle('open', open); $('#bCouleur').setAttribute('aria-expanded', open); updateColorMenu(); });
+$('#mCouleur').addEventListener('mousedown', e => { if (e.target.type !== 'color') e.preventDefault(); });
+$('#mCouleur').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-color]'); if (b) setColor(b.dataset.color); });
+document.addEventListener('click', () => closeMenus());
+$('#mCouleur').addEventListener('input', e => { if (e.target.id === 'customColor') setColor(e.target.value); });
+function updateColorMenu() {
+  const d = D.devoirs.find(x => x.id === sel);
+  $('#colorHint').textContent = d ? tr('Pour : ') + (d.titre || tr('devoir sans titre')) : tr("Clique d'abord sur un devoir pour lui donner une couleur.");
+  document.querySelectorAll('#mCouleur [data-color]').forEach(b => b.classList.toggle('on', !!d && (d.couleur || '') === b.dataset.color));
+}
+function setColor(c) { const d = D.devoirs.find(x => x.id === sel); if (!d) { updateColorMenu(); return; } d.couleur = c; save(); render(); updateColorMenu(); }
+
+/* ================= liste ================= */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function dueInfo(p) {
+  if (!p) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const [y, m, d] = p.split('-').map(Number); const due = new Date(y, m - 1, d);
+  const n = Math.round((due - t) / 864e5);
+  const txt = n < 0 ? tr('En retard') : n === 0 ? tr("Aujourd'hui") : n === 1 ? tr('Demain') : n < 7 ? due.toLocaleDateString(locale(), { weekday: 'long' }) : due.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  return { txt: txt.charAt(0).toUpperCase() + txt.slice(1), cls: n < 0 ? 'late' : n <= 1 ? 'soon' : '' };
+}
+function render() {
+  const L = $('#list'), vis = D.devoirs.filter(d => !(S().hideDone && d.fait));
+  if (!D.devoirs.length) L.innerHTML = `<div class="empty"><b>${tr("Aucun devoir pour l'instant")}</b>${tr('Clique sur « Ajouter un devoir » en haut à droite.')}</div>`;
+  else if (!vis.length) L.innerHTML = `<div class="empty"><b>${tr('Tout est fait 🎉')}</b>${tr('Les devoirs faits sont masqués.')}</div>`;
+  else L.innerHTML = vis.map(d => {
+    const di = dueInfo(d.pour), c = d.couleur ? `--c:${esc(d.couleur)}` : '';
+    return `<div class="dv${d.fait ? ' done' : ''}${d.id === sel ? ' sel' : ''}" data-id="${d.id}" style="${c}">
+      <div class="row">
+        <span class="dot" aria-hidden="true"></span>
+        <button class="box" data-act="toggle" aria-label="${tr(d.fait ? 'Marquer comme pas fait' : 'Marquer comme fait')}">${ICON.check}</button>
+        <input class="t" data-kind="dv" value="${esc(d.titre)}" placeholder="${tr('Titre du devoir')}" aria-label="${tr('Titre du devoir')}">
+        ${di ? `<span class="due ${di.cls}">${di.txt}<input type="date" data-act="date" value="${esc(d.pour)}" aria-label="${tr('Pour le')}"></span>` : ''}
+        <span class="acts">
+          ${di ? '' : `<span class="ib" title="${tr('Pour quand ?')}">${ICON.cal}<input type="date" data-act="date" aria-label="${tr('Pour quand ?')}"></span>`}
+          <button class="ib" data-act="addsub" title="${tr('Ajouter une sous-tâche')}" aria-label="${tr('Ajouter une sous-tâche')}">${ICON.sub}</button>
+          <button class="ib" data-act="del" title="${tr('Supprimer')}" aria-label="${tr('Supprimer le devoir')}">${ICON.trash}</button>
+        </span>
+      </div>
+      ${d.sous.map(s => `<div class="st${s.fait ? ' done' : ''}" data-sid="${s.id}">
+        <span class="dash" aria-hidden="true">–</span>
+        <button class="box" data-act="toggle" aria-label="${tr(s.fait ? 'Marquer comme pas fait' : 'Marquer comme fait')}">${ICON.check}</button>
+        <input class="t" data-kind="st" value="${esc(s.titre)}" placeholder="${tr('Sous-tâche')}" aria-label="${tr('Sous-tâche')}">
+        <span class="acts"><button class="ib" data-act="del" title="${tr('Supprimer')}" aria-label="${tr('Supprimer la sous-tâche')}">${ICON.trash}</button></span>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+  stats();
+  if (focusAfter) { const f = focusAfter; focusAfter = null; const el = f.sid ? L.querySelector(`[data-sid="${f.sid}"] .t`) : L.querySelector(`[data-id="${f.id}"] > .row .t`); if (el) { el.focus(); const n = el.value.length; el.setSelectionRange(n, n); } }
+}
+function stats() {
+  const tot = D.devoirs.length, ok = D.devoirs.filter(d => d.fait).length, reste = tot - ok;
+  $('#stTxt').textContent = !tot ? tr('Aucun devoir') : reste === 0 ? tr('Tout est fait 🎉') : reste === 1 ? tr('Encore 1 devoir à faire') : tr('Encore {n} devoirs à faire', { n: reste });
+  $('#stSub').textContent = tot ? tr('{a} sur {b} faits', { a: ok, b: tot }) : '';
+  $('#stBar').style.width = tot ? (ok / tot * 100) + '%' : '0';
+}
+function find(el) {
+  const dv = el.closest('.dv'); if (!dv) return {};
+  const d = D.devoirs.find(x => x.id === dv.dataset.id);
+  const stEl = el.closest('.st'); const s = stEl && d ? d.sous.find(x => x.id === stEl.dataset.sid) : null;
+  return { d, s };
+}
+function newDevoir(at) { const d = { id: uid(), titre: '', fait: false, couleur: '', pour: '', sous: [] }; D.devoirs.splice(at, 0, d); sel = d.id; focusAfter = { id: d.id }; save(); render(); }
+$('#bAdd').addEventListener('click', () => { if (S().hideDone) { S().hideDone = false; applySettings(); } newDevoir(0); });
+$('#list').addEventListener('focusin', e => { const { d } = find(e.target); if (!d || d.id === sel) return; sel = d.id; document.querySelectorAll('.dv').forEach(x => x.classList.toggle('sel', x.dataset.id === sel)); updateColorMenu(); });
+$('#list').addEventListener('input', e => { if (!e.target.classList.contains('t')) return; const { d, s } = find(e.target); (s || d).titre = e.target.value; save(); });
+$('#list').addEventListener('change', e => { if (e.target.dataset.act !== 'date') return; const { d } = find(e.target); d.pour = e.target.value; save(); render(); });
+
+let lastCheck = 0;
+function toggleItem(d, s, ev) {
+  const it = s || d; it.fait = !it.fait;
+  if (!s && d.fait) d.sous.forEach(x => x.fait = true);
+  save(); render();
+  if (it.fait) celebrate(ev, d);
+}
+function celebrate(ev, d) {
+  const x = ev && ev.clientX ? ev.clientX : innerWidth / 2, y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
+  if (S().animations && S().confetti) Confetti.burst(x, y, d && d.couleur);
+  if (S().sounds) tic();
+  const now = Date.now(), first = now - lastCheck > 25000; lastCheck = now;
+  const allDone = D.devoirs.length > 0 && D.devoirs.every(v => v.fait);
+  if (allDone) Perso.play('victoire');
+  else if (first) Perso.play('yes');   // seulement la première case d'une série
+}
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.dataset.act === 'date') return;
+  const { d, s } = find(b); if (!d) return;
+  if (b.dataset.act === 'toggle') toggleItem(d, s, e);
+  if (b.dataset.act === 'addsub') { const ns = { id: uid(), titre: '', fait: false }; d.sous.push(ns); focusAfter = { id: d.id, sid: ns.id }; save(); render(); }
+  if (b.dataset.act === 'del') remove(d, s);
+});
+function remove(d, s) {
+  const snap = JSON.stringify(D.devoirs);
+  if (s) d.sous = d.sous.filter(x => x !== s); else D.devoirs = D.devoirs.filter(x => x !== d);
+  save(); render(); undo = snap; toast(s ? 'Sous-tâche supprimée' : 'Devoir supprimé');
+}
+function toast(msg, withUndo = true) {
+  $('#toastTxt').textContent = tr(msg); $('#toastBtn').style.display = withUndo ? '' : 'none'; $('#toast').classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').classList.remove('on'); undo = null; }, 5000);
+}
+$('#toastBtn').addEventListener('click', () => { if (undo) { D.devoirs = merge({ devoirs: JSON.parse(undo) }).devoirs; undo = null; save(); render(); } $('#toast').classList.remove('on'); });
+$('#list').addEventListener('keydown', e => {
+  const t = e.target; if (!t.classList.contains('t')) return;
+  const { d, s } = find(t); if (!d) return;
+  const i = D.devoirs.indexOf(d);
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); focusAfter = { id: d.id, sid: s && s.id }; const r = t.getBoundingClientRect(); toggleItem(d, s, { clientX: r.left + 10, clientY: r.top + r.height / 2 }); return; }
+  if (e.key === 'Enter') { e.preventDefault(); if (s) { const j = d.sous.indexOf(s), ns = { id: uid(), titre: '', fait: false }; d.sous.splice(j + 1, 0, ns); focusAfter = { id: d.id, sid: ns.id }; save(); render(); } else newDevoir(i + 1); return; }
+  if (e.key === 'Tab' && !e.shiftKey && !s && i > 0 && !d.sous.length) { e.preventDefault(); const p = D.devoirs[i - 1]; const ns = { id: d.id, titre: d.titre, fait: d.fait }; p.sous.push(ns); D.devoirs.splice(i, 1); sel = p.id; focusAfter = { id: p.id, sid: ns.id }; save(); render(); return; }
+  if (e.key === 'Tab' && e.shiftKey && s) { e.preventDefault(); const j = d.sous.indexOf(s); const rest = d.sous.splice(j); rest.shift(); const nd = { id: s.id, titre: s.titre, fait: s.fait, couleur: d.couleur, pour: '', sous: rest }; D.devoirs.splice(i + 1, 0, nd); sel = nd.id; focusAfter = { id: nd.id }; save(); render(); return; }
+  if (e.key === 'Backspace' && t.value === '') {
+    e.preventDefault();
+    if (s) { const j = d.sous.indexOf(s); d.sous.splice(j, 1); focusAfter = j > 0 ? { id: d.id, sid: d.sous[j - 1].id } : { id: d.id }; }
+    else if (!d.sous.length) { D.devoirs.splice(i, 1); const p = D.devoirs[i - 1]; if (p) focusAfter = p.sous.length ? { id: p.id, sid: p.sous[p.sous.length - 1].id } : { id: p.id }; }
+    save(); render(); return;
+  }
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !s) { e.preventDefault(); const j = i + (e.key === 'ArrowUp' ? -1 : 1); if (j < 0 || j >= D.devoirs.length) return; [D.devoirs[i], D.devoirs[j]] = [D.devoirs[j], D.devoirs[i]]; focusAfter = { id: d.id }; save(); render(); return; }
+  if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { const all = [...document.querySelectorAll('#list .t')]; const k = all.indexOf(t) + (e.key === 'ArrowUp' ? -1 : 1); if (all[k]) { e.preventDefault(); all[k].focus(); } }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); $('#bAdd').click(); } });
+$('#bHide').addEventListener('click', () => { S().hideDone = !S().hideDone; applySettings(); save(); render(); });
+$('#bClear').addEventListener('click', () => { if (!D.devoirs.some(d => d.fait)) return; undo = JSON.stringify(D.devoirs); D.devoirs = D.devoirs.filter(d => !d.fait); save(); render(); toast('Devoirs faits effacés'); });
+
+/* ================= horloge ================= */
+function tick() {
+  const n = new Date();
+  $('#clock').textContent = n.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  const d = n.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  if (S().lang === 'bin') { $('#clock').textContent = binNums($('#clock').textContent); $('#date').textContent = binNums($('#date').textContent); }
+}
+
+/* ================= son ================= */
+let actx = null;
+function tic() {
+  try {
+    actx = actx || new AudioContext();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + .08);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .18);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .2);
+  } catch (e) {}
+}
+
+/* ================= dessin gribouillé ================= */
+let boil = 0;   // change 10 fois par seconde : les traits « tremblent » comme un dessin fait main
+function hash(i) { const x = Math.sin(i * 127.1 + boil * 311.7) * 43758.5453; return x - Math.floor(x); }
+function scribLine(ctx, pts, w, seed) {
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.lineWidth = pass ? w * .62 : w;
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const j = (pass ? 1.6 : 1.1) * (w * .28);
+      const x = p[0] + (hash(seed + i * 7 + pass * 31) - .5) * j, y = p[1] + (hash(seed + i * 13 + pass * 17) - .5) * j;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+function scribCircle(ctx, cx, cy, r, w, seed) {
+  const pts = []; for (let i = 0; i <= 20; i++) { const a = i / 18 * 6.283; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  scribLine(ctx, pts, w, seed);
+}
+
+/* ================= canevas des effets ================= */
+const fx = $('#fx'), fctx = fx.getContext('2d');
+let DPR = 1;
+function sizeFx() { DPR = Math.min(2, devicePixelRatio || 1); fx.width = Math.round(innerWidth * DPR); fx.height = Math.round(innerHeight * DPR); }
+sizeFx(); addEventListener('resize', sizeFx);
+
+/* ================= fond : ronds flous ================= */
+const Blobs = (() => {
+  const box = $('#blobs'); const items = [];
+  function setup() {
+    const on = S().animations && S().bgAnim;
+    box.style.display = on ? '' : 'none';
+    if (!on) return;
+    const th = themeOf(), cols = [th[3], th[4][0], th[4][1], th[3], th[4][0]];
+    const op = [.09, .15, .24][S().bgInt] ?? .15;
+    if (!items.length) for (let i = 0; i < 5; i++) {
+      const el = document.createElement('i'); box.appendChild(el);
+      items.push({ el, s: .38 + Math.random() * .3, ax: Math.random() * 6, ay: Math.random() * 6, sp: .035 + Math.random() * .03 });
+    }
+    items.forEach((it, i) => {
+      const size = Math.max(innerWidth, innerHeight) * it.s;
+      it.size = size; it.el.style.width = it.el.style.height = size + 'px';
+      it.el.style.background = `radial-gradient(circle, ${cols[i]} 0%, color-mix(in srgb, ${cols[i]} 45%, transparent) 38%, transparent 70%)`;
+      it.el.style.setProperty('--bo', op);
+    });
+  }
+  function step(t) {
+    if (!items.length || box.style.display === 'none') return;
+    const W = innerWidth, H = innerHeight;
+    items.forEach((it, i) => {
+      const x = (Math.sin(t * it.sp * 2 + it.ax) * .5 + .5) * W - it.size / 2;
+      const y = (Math.cos(t * it.sp * 1.6 + it.ay + i) * .5 + .5) * H - it.size / 2;
+      const sc = 1 + .12 * Math.sin(t * .3 + i);
+      it.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;
+    });
+  }
+  return { setup, step };
+})();
+
+/* ================= confettis ================= */
+const Confetti = (() => {
+  let P = [];
+  function burst(x, y, extra) {
+    const th = themeOf(), cols = [th[3], th[3], th[4][0], th[4][1]]; if (extra) cols.push(extra, extra);
+    for (let i = 0; i < 46; i++) {
+      const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.1, v = 260 + Math.random() * 360;
+      P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - .5) * 14,
+        w: 5 + Math.random() * 5, h: 3 + Math.random() * 6, c: cols[i % cols.length], life: 1.4 + Math.random() * .6, t: 0, round: Math.random() < .3 });
+    }
+  }
+  function step(dt) {
+    if (!P.length) return;
+    P = P.filter(p => (p.t += dt) < p.life);
+    for (const p of P) {
+      p.vy += 900 * dt; p.vx *= (1 - 1.6 * dt); p.vy *= (1 - .9 * dt);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      fctx.save(); fctx.globalAlpha = Math.min(1, (p.life - p.t) / .4); fctx.translate(p.x, p.y); fctx.rotate(p.r); fctx.fillStyle = p.c;
+      if (p.round) { fctx.beginPath(); fctx.arc(0, 0, p.w / 2.2, 0, 6.28); fctx.fill(); }
+      else fctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 1.3)) + 1);
+      fctx.restore();
+    }
+  }
+  return { burst, step, count: () => P.length };
+})();
+
+/* ================= le personnage ================= */
+const Perso = (() => {
+  const P0 = { la1: 15, la2: 10, ra1: -15, ra2: -10, ll1: 8, ll2: 0, rl1: -8, rl2: 0, lean: 0, mouth: 'smile', look: 0 };
+  let scene = null; const queue = [];
+  const T = { coucou: 300, tableau: 420, dino: 600 };   // secondes : 5, 7 et 10 minutes
+  const next = { coucou: T.coucou, tableau: T.tableau, dino: T.dino };
+  const clock0 = performance.now() / 1000;
+  const ink = () => themeOf()[3];
+  const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mixPose = (a, b, t) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? lerp(a[k], b[k] ?? a[k], t) : (t < .5 ? a[k] : (b[k] ?? a[k])); return o; };
+  function walk(ph, amp = 32) {
+    const s = Math.sin(ph);
+    return { ...P0, ll1: s * amp, ll2: Math.max(0, -s) * 25, rl1: -s * amp, rl2: Math.max(0, s) * 25, la1: -s * 25, la2: 15, ra1: s * 25, ra2: -15, lean: 4 };
+  }
+  function run(ph) { const w = walk(ph, 50); return { ...w, la1: -Math.sin(ph) * 60, ra1: Math.sin(ph) * 60, la2: 70, ra2: -70, lean: 14, mouth: 'o' }; }
+  const WAVE = t => ({ ...P0, ra1: -150, ra2: -20 + Math.sin(t * 14) * 28, mouth: 'big' });
+  const DAB = { ...P0, la1: 125, la2: 0, ra1: -60, ra2: -95, look: -6, lean: -8 };
+  const SIXSEVEN = t => ({ ...P0, la1: 70 + Math.sin(t * 9) * 22, la2: -80, ra1: -70 - Math.sin(t * 9) * 22, ra2: 80, mouth: 'smile' });
+  const YES = t => ({ ...P0, la1: 150, la2: 5 + Math.sin(t * 16) * 6, ra1: -150, ra2: -5 - Math.sin(t * 16) * 6, mouth: 'big', ll1: 12, rl1: -12 });
+  const WRITE = t => ({ ...P0, ra1: -95 + Math.sin(t * 18) * 6, ra2: -40 + Math.cos(t * 18) * 8, la1: 20, la2: 30, look: -5 });
+
+  // x, y = sol ; sc = taille ; face = 1 (regarde à droite) ou -1 (à gauche)
+  function drawMan(ctx, x, y, sc, face, p, alpha = 1, seed = 1) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(sc * face, sc);
+    ctx.strokeStyle = ink(); ctx.fillStyle = ink(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const rad = a => a * Math.PI / 180, W = 4.2;
+    const lim = (ox, oy, a1, a2, l1, l2) => { const x1 = ox + Math.sin(rad(a1)) * l1, y1 = oy + Math.cos(rad(a1)) * l1; const x2 = x1 + Math.sin(rad(a1 + a2)) * l2, y2 = y1 + Math.cos(rad(a1 + a2)) * l2; return [[ox, oy], [x1, y1], [x2, y2]]; };
+    const hip = [0, -62], neck = [Math.sin(rad(p.lean)) * 46, -62 - Math.cos(rad(p.lean)) * 46];
+    scribLine(ctx, [hip, [(hip[0] + neck[0]) / 2, (hip[1] + neck[1]) / 2], neck], W, seed);
+    scribLine(ctx, lim(hip[0], hip[1], p.ll1, p.ll2, 32, 32), W, seed + 3);
+    scribLine(ctx, lim(hip[0], hip[1], p.rl1, p.rl2, 32, 32), W, seed + 5);
+    const sh = [neck[0] + (hip[0] - neck[0]) * .12, neck[1] + (hip[1] - neck[1]) * .12];
+    scribLine(ctx, lim(sh[0], sh[1], p.la1, p.la2, 26, 24), W, seed + 7);
+    scribLine(ctx, lim(sh[0], sh[1], p.ra1, p.ra2, 26, 24), W, seed + 9);
+    const hx = neck[0] + Math.sin(rad(p.lean)) * 16, hy = neck[1] - 16;
+    scribCircle(ctx, hx, hy, 15, W, seed + 11);
+    const lk = (p.look || 0) * .5 + 3;
+    ctx.beginPath(); ctx.arc(hx - 4 + lk, hy - 3, 1.9, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx + 5 + lk, hy - 3, 1.9, 0, 6.3); ctx.fill();
+    ctx.lineWidth = 2.6; ctx.beginPath();
+    if (p.mouth === 'o') { ctx.arc(hx + 4, hy + 6, 3.4, 0, 6.3); ctx.stroke(); }
+    else if (p.mouth === 'big') { ctx.moveTo(hx - 3, hy + 3); ctx.quadraticCurveTo(hx + 4, hy + 12, hx + 11, hy + 3); ctx.closePath(); ctx.stroke(); }
+    else { ctx.moveTo(hx - 2, hy + 5); ctx.quadraticCurveTo(hx + 4, hy + 9, hx + 10, hy + 5); ctx.stroke(); }
+    ctx.restore();
+  }
+  function bubble(ctx, x, y, txt, alpha) {
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.font = '700 17px ' + getComputedStyle(document.documentElement).getPropertyValue('--font');
+    const w = ctx.measureText(txt).width + 26, h = 36;
+    ctx.fillStyle = themeOf()[2]; ctx.strokeStyle = ink(); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h, w, h, 14); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 1); ctx.lineTo(x, y + 9); ctx.lineTo(x + 6, y - 1); ctx.fill();
+    ctx.fillStyle = ink(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y - h / 2 + 1);
+    ctx.restore();
+  }
+  function drawDino(ctx, x, y, sc, ph) {
+    ctx.save(); ctx.translate(x, y + Math.sin(ph * 2) * 3); ctx.scale(sc, sc);
+    ctx.strokeStyle = ink(); ctx.fillStyle = ink(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const W = 5;
+    scribLine(ctx, [[-150, -95], [-90, -110], [-40, -125], [0, -140], [18, -175], [40, -190], [92, -188], [118, -172], [120, -158], [85, -152], [60, -150]], W, 101);
+    scribLine(ctx, [[60, -150], [100, -140], [118, -132], [110, -122], [70, -120], [40, -118]], W, 103);
+    scribLine(ctx, [[40, -118], [30, -95], [18, -70], [-10, -55]], W, 105);
+    scribLine(ctx, [[-10, -55], [-60, -60], [-110, -78], [-150, -95]], W, 107);
+    for (let i = 0; i < 6; i++) scribLine(ctx, [[66 + i * 8, -150], [70 + i * 8, -142]], 2.5, 120 + i);
+    ctx.beginPath(); ctx.arc(78, -172, 4, 0, 6.3); ctx.fill();
+    scribLine(ctx, [[30, -100], [48, -88], [54, -92]], 3.5, 131);
+    const s = Math.sin(ph), r = v => v * Math.PI / 180;
+    const leg = (hx, a, sd) => { const k = [hx + Math.sin(r(a)) * 38, -55 + Math.cos(r(a)) * 38]; const f = [k[0] - 10 + Math.sin(r(a * .5)) * 8, 5]; scribLine(ctx, [[hx, -60], k, f, [f[0] + 26, 5]], W, sd); };
+    leg(-8, s * 38, 141); leg(-30, -s * 38, 143);
+    ctx.restore();
+  }
+  const fade = (t, a, b) => Math.min(1, (t - a) * 5, (b - t) * 5);
+  const SCENES = {
+    yes: { dur: 2.6, draw(ctx, t, W, H) {
+      const rise = t < .5 ? ease(t / .5) : t > 2.1 ? 1 - ease((t - 2.1) / .5) : 1;
+      const x = W - 110, y = H + 90 - rise * 145;
+      drawMan(ctx, x, y, 1.15, -1, YES(t), 1, 7);
+      if (t > .45 && t < 2.2) bubble(ctx, x - 6, y - 190, 'Yes, good !', fade(t, .45, 2.2));
+    } },
+    victoire: { dur: 4, draw(ctx, t, W, H) {
+      const k = t < .6 ? ease(t / .6) : t > 3.4 ? 1 - ease((t - 3.4) / .6) : 1;
+      const x = W / 2, jump = Math.abs(Math.sin(t * 7)) * 26, y = H + 100 - k * 150 - jump;
+      const p = { ...P0, la1: 150 + Math.sin(t * 7) * 25, ra1: -150 + Math.sin(t * 7) * 25, la2: 0, ra2: 0, ll1: 18 * Math.sin(t * 7), rl1: -18 * Math.sin(t * 7), mouth: 'big' };
+      drawMan(ctx, x, y, 1.15, 1, p, 1, 9);
+      if (t > .5 && t < 3.4) bubble(ctx, x, y - 190, tr('Tout est fait !'), fade(t, .5, 3.4));
+    } },
+    coucou: { dur: 13, draw(ctx, t, W, H) {
+      const g = H - 26, stop = W * .3;
+      let x, sc = 1, a = 1, y = g, pose;
+      if (t < 2.8) { x = lerp(-60, stop, t / 2.8); pose = walk(t * 9); }
+      else if (t < 5) { x = stop; pose = mixPose(P0, WAVE(t), ease((t - 2.8) * 4)); }
+      else if (t < 6.3) { x = stop; pose = mixPose(WAVE(t), DAB, ease((t - 5) * 4)); }
+      else if (t < 8.6) { x = stop; pose = mixPose(DAB, SIXSEVEN(t), ease((t - 6.3) * 4)); }
+      else if (t < 9.6) { x = stop; pose = mixPose(SIXSEVEN(t), WAVE(t), ease((t - 8.6) * 4)); }
+      else { const k = (t - 9.6) / 3.4; x = lerp(stop, W * .85, k); sc = lerp(1, .42, ease(k)); y = lerp(g, g - 120, ease(k)); a = 1 - ease(Math.max(0, k - .6) / .4); pose = walk(t * 9); }
+      drawMan(ctx, x, y, sc * 1.05, 1, pose, a, 3);
+      if (t > 3 && t < 4.9) bubble(ctx, x + 10, y - 172 * sc, tr('Coucou !'), fade(t, 3, 4.9));
+      if (t > 6.6 && t < 8.5) bubble(ctx, x + 10, y - 172 * sc, '6-7 !', fade(t, 6.6, 8.5));
+    } },
+    tableau: { dur: 14, draw(ctx, t, W, H) {
+      const g = H - 26, bx = W * .5, txt = 'do your task';
+      const boardIn = t < 2.6 ? 0 : Math.min(1, (t - 2.6) * 3), boardOut = t > 11.5 ? Math.min(1, (t - 11.5) * 2) : 0;
+      if (boardIn > 0) {
+        ctx.save(); ctx.globalAlpha = boardIn * (1 - boardOut); ctx.strokeStyle = ink(); ctx.fillStyle = ink(); ctx.lineCap = 'round';
+        const L = bx - 20, Tp = g - 200, w = 230, h = 120;
+        scribLine(ctx, [[L, Tp], [L + w, Tp - 3], [L + w + 2, Tp + h], [L, Tp + h + 2], [L, Tp]], 4, 51);
+        scribLine(ctx, [[L + 30, Tp + h], [L + 10, g]], 4, 53); scribLine(ctx, [[L + w - 30, Tp + h], [L + w - 10, g]], 4, 55);
+        const n = Math.max(0, Math.min(txt.length, Math.floor((t - 3.6) / 4.2 * txt.length)));
+        ctx.font = '700 30px "Segoe Print", "Comic Sans MS", cursive'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt.slice(0, n), L + 18, Tp + h / 2);
+        if (n === txt.length) scribLine(ctx, [[L + 18, Tp + h / 2 + 24], [L + 200, Tp + h / 2 + 20]], 3, 57);
+        ctx.restore();
+      }
+      let x, pose, face = -1;
+      if (t < 2.6) { x = lerp(W + 60, bx + 250, ease(t / 2.6)); pose = walk(t * 9); }
+      else if (t < 3.6) { x = bx + 250; pose = P0; }
+      else if (t < 8) { const k = Math.min(1, Math.max(0, (t - 3.6) / 4.2)); x = bx + 30 + k * 175; pose = WRITE(t); }
+      else if (t < 10.5) { x = bx + 250; face = 1; pose = mixPose(P0, WAVE(t), ease((t - 8) * 3)); }
+      else { x = lerp(bx + 250, W + 80, ease((t - 10.5) / 3.5)); face = 1; pose = walk(t * 9); }
+      drawMan(ctx, x, g, 1.05, face, pose, 1, 5);
+      if (t > 8.3 && t < 10.3) bubble(ctx, x + 40, g - 178, tr('Allez, au boulot !'), fade(t, 8.3, 10.3));
+    } },
+    dino: { dur: 11, draw(ctx, t, W, H) {
+      const g = H - 26;
+      let mx, pose, face = 1;
+      if (t < 3) { mx = lerp(-60, W * .35, ease(t / 3)); pose = walk(t * 9); }
+      else if (t < 4.2) { mx = W * .35; pose = { ...P0, look: -10, la1: 30, ra1: -30 }; face = -1; }
+      else if (t < 5) { mx = W * .35; pose = { ...P0, la1: 160, ra1: -160, la2: 0, ra2: 0, mouth: 'o', look: -10 }; face = -1; }
+      else { mx = lerp(W * .35, W + 140, ease((t - 5) / 4)); pose = run(t * 14); }
+      const jump = t > 4.2 && t < 5 ? Math.sin((t - 4.2) / .8 * Math.PI) * 30 : 0;
+      drawMan(ctx, mx, g - jump, 1.05, face, pose, 1, 13);
+      if (t > 4.2 && t < 5.4) bubble(ctx, mx, g - 178 - jump, 'AAAH !', 1);
+      if (t > 2.6) {
+        const dx = t < 5 ? lerp(-260, W * .35 - 330, ease((t - 2.6) / 2.4)) : lerp(W * .35 - 330, W + 60, ease((t - 5) / 4.6));
+        drawDino(ctx, dx, g, .95, t * 10);
+      }
+    } }
+  };
+  function play(name, force) {
+    if (!SCENES[name]) return;
+    if (!force && (!S().animations || !S().character)) return;
+    const now = performance.now() / 1000;
+    if (scene) {
+      if (name === 'yes' || name === 'victoire') { if (scene.name !== 'victoire') scene = { name, t0: now }; }
+      else if (queue.length < 3) queue.push(name);
+      return;
+    }
+    scene = { name, t0: now };
+  }
+  function step(now) {
+    boil = Math.floor(now * 10);
+    const el = now - clock0;
+    for (const k in next) if (el > next[k]) { next[k] += T[k]; play(k); }
+    if (!scene) { if (queue.length) play(queue.shift(), true); return; }
+    const t = now - scene.t0, sc = SCENES[scene.name];
+    if (t > sc.dur) { scene = null; return; }
+    sc.draw(fctx, t, innerWidth, innerHeight);
+  }
+  return { play, step, drawMan, P0, walk, playing: () => scene && scene.name };
+})();
+
+/* ================= curseurs ================= */
+const Cursor = (() => {
+  const cv = $('#cur'), cx = cv.getContext('2d');
+  let mx = -100, my = -100, px = -100, py = -100, hover = false, moved = 0, walkPh = 0, face = 1, down = false;
+  const trail = [], SZ = 64;
+  addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; moved = performance.now(); hover = !!(e.target.closest && e.target.closest('button, a, input, select, label, .th, [data-act]')); });
+  addEventListener('mousedown', () => { down = true; }); addEventListener('mouseup', () => { down = false; });
+  document.addEventListener('mouseleave', () => { mx = my = -100; });
+  function setup() {
+    const custom = S().cursor !== 'normal';
+    document.body.classList.toggle('nocursor', custom);
+    cv.style.display = custom ? 'block' : 'none';
+    const d = Math.min(2, devicePixelRatio || 1); cv.width = SZ * d; cv.height = SZ * d; cv.style.width = cv.style.height = SZ + 'px';
+  }
+  function step(now) {
+    const c = S().cursor; if (c === 'normal') return;
+    const d = Math.min(2, devicePixelRatio || 1);
+    cv.style.transform = `translate3d(${mx - SZ / 2}px,${my - SZ / 2}px,0)`;
+    cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, SZ, SZ);
+    const h = SZ / 2; cx.strokeStyle = themeOf()[3]; cx.fillStyle = themeOf()[3]; cx.lineCap = 'round';
+    const grow = hover ? 1.7 : 1, press = down ? .8 : 1;
+    if (c === 'rond') { cx.globalAlpha = hover ? .55 : 1; cx.beginPath(); cx.arc(h, h, 5 * grow * press, 0, 6.3); cx.fill(); cx.globalAlpha = 1; }
+    if (c === 'croix') { cx.lineWidth = 2; const r = 9 * press; cx.beginPath(); cx.moveTo(h - r, h); cx.lineTo(h + r, h); cx.moveTo(h, h - r); cx.lineTo(h, h + r); cx.stroke(); }
+    if (c === 'cible') { cx.lineWidth = 2; cx.beginPath(); cx.arc(h, h, 11 * grow * press, 0, 6.3); cx.stroke(); cx.beginPath(); cx.arc(h, h, 3.5, 0, 6.3); cx.fill(); }
+    if (c === 'etoile') {
+      cx.save(); cx.translate(h, h); cx.rotate(now * .8); cx.scale(grow * press, grow * press); cx.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 10, a = i / 10 * 6.283 - 1.57; if (i) cx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else cx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      cx.closePath(); cx.fill(); cx.restore();
+    }
+    if (c === 'bonhomme') {
+      const sp = Math.hypot(mx - px, my - py); if (Math.abs(mx - px) > .5) face = mx > px ? 1 : -1;
+      walkPh += Math.min(.6, sp * .08); const moving = now * 1000 - moved < 120;
+      const pose = moving ? Perso.walk(walkPh) : { ...Perso.P0, ra1: hover ? -150 : -15, ra2: hover ? Math.sin(now * 14) * 25 : -10 };
+      Perso.drawMan(cx, h, SZ - 4, .42, face, pose, 1, 21);
+    }
+    if (c === 'trainee') {
+      trail.push([mx, my]); if (trail.length > 14) trail.shift();
+      cx.save(); cx.translate(h - mx, h - my);
+      trail.forEach((p, i) => { const k = (i + 1) / trail.length; cx.globalAlpha = k * .7; cx.beginPath(); cx.arc(p[0], p[1], 1.5 + k * 4.5 * grow, 0, 6.3); cx.fill(); });
+      cx.restore(); cx.globalAlpha = 1;
+    }
+    px = mx; py = my;
+  }
+  return { setup, step };
+})();
+
+/* ================= boucle d'animation, avec limite d'images par seconde ================= */
+let lastFrame = 0, frames = 0, fpsT0 = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const cap = S().fps;
+  if (cap && lastFrame && now - lastFrame < 1000 / cap - 1) return;
+  const dt = Math.min(.1, (now - (lastFrame || now)) / 1000); lastFrame = now;
+  frames++; if (now - fpsT0 > 1000) { window.__fps = frames; frames = 0; fpsT0 = now; }
+  try {
+    if (S().animations) Blobs.step(now / 1000);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.clearRect(0, 0, innerWidth, innerHeight);
+    Confetti.step(dt);
+    Perso.step(now / 1000);
+    Cursor.step(now / 1000);
+  } catch (e) { console.error(e); }
+}
+
+/* ================= animation de lancement ================= */
+function splash() {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  if (!S().splash || !S().animations || matchMedia('(prefers-reduced-motion: reduce)').matches) { sp.remove(); return; }
+  const NS = 'http://www.w3.org/2000/svg', svg = sp.querySelector('svg');
+  const mk = (tag, a, parent) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; };
+  const W = innerWidth, H = innerHeight, th = themeOf(), BG = th[2], INK = th[3];
+  sp.style.background = 'transparent';
+  const defs = mk('defs', {}); const mask = mk('mask', { id: 'spHole', maskUnits: 'userSpaceOnUse' }, defs);
+  mk('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' }, mask); const hole = mk('path', { fill: '#000' }, mask);
+  const g = mk('g', { mask: 'url(#spHole)' }); mk('rect', { x: 0, y: 0, width: W, height: H, fill: BG }, g);
+  const ring = mk('path', { fill: INK }, g); const blob = mk('path', { fill: INK });
+  const inkG = mk('g', { fill: 'none', stroke: BG, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  function smooth(pts, closed) {
+    const n = pts.length, P = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < (closed ? n : n - 1); i++) { const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+      d += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1); }
+    return d + (closed ? 'Z' : '');
+  }
+  function wobblyPath(cx, cy, r, t, amp) {
+    if (r <= .5) return ''; const N = 48, pts = [];
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const k = 1 + amp * (.6 * Math.sin(3 * a + 2.1 * t) + .4 * Math.sin(5 * a - 1.7 * t) + .25 * Math.sin(7 * a + 3.1 * t)); pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]); }
+    return smooth(pts, true);
+  }
+  const arc = []; for (let i = 0; i <= 30; i++) { const a = -.2 + i / 30 * Math.PI * 2.05; arc.push([482 + 60 * Math.cos(a), 545 + 60 * Math.sin(a)]); }
+  const STROKES = [[[355, 350], [345, 560], [352, 612], [400, 618]], [[300, 425], [415, 418]], arc, [[545, 470], [540, 560], [548, 618]],
+    [[690, 490], [645, 474], [605, 505], [625, 540], [680, 560], [690, 598], [650, 622], [598, 605]], [[722, 345], [718, 618]], [[785, 470], [726, 545], [790, 618]],
+    [[320, 665], [470, 655], [620, 662], [770, 650]]];
+  const R = Math.min(W, H) * .27;
+  const strokes = STROKES.map(pts => { const jit = pts.map(([x, y]) => [x + (Math.random() - .5) * 6, y + (Math.random() - .5) * 6]); const el = mk('path', { d: smooth(jit, false) }, inkG); const L = el.getTotalLength(); el.style.strokeDasharray = L; el.style.strokeDashoffset = L; return { el, L }; });
+  inkG.setAttribute('transform', `translate(${W / 2} ${H / 2}) scale(${(R * 1.35) / 490}) translate(-545 -505)`); inkG.setAttribute('stroke-width', 13);
+  const totalL = strokes.reduce((a, s) => a + s.L, 0);
+  const cl = t => t < 0 ? 0 : t > 1 ? 1 : t;
+  const outBack = t => { t = cl(t); const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  const inOut = t => { t = cl(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const corner = () => { const d = document.querySelector('.brand i'), r = d && d.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : [40, 30]; };
+  const T0 = performance.now(), END = 3900; let done = false;
+  const finish = () => { if (done) return; done = true; sp.style.transition = 'opacity .25s'; sp.style.opacity = 0; setTimeout(() => sp.remove(), 260); };
+  sp.addEventListener('click', finish);
+  function frame(now) {
+    if (done) return;
+    const ms = now - T0, t = ms / 1000; let cx = W / 2, cy = H / 2, r = 0;
+    if (ms < 2100) r = R * outBack(ms / 700);
+    else if (ms < 2500) r = lerp(R, R * .12, inOut((ms - 2100) / 400));
+    else if (ms < 2980) { const [x, y] = corner(), k = inOut((ms - 2500) / 480); cx = lerp(W / 2, x, k); cy = lerp(H / 2, y, k); r = lerp(R * .12, 6, k); }
+    blob.setAttribute('d', wobblyPath(cx, cy, r, t, ms < 2980 ? .055 : 0));
+    let drawn = totalL * cl((ms - 520) / 1300);
+    for (const s of strokes) { const v = Math.max(0, Math.min(s.L, drawn)); s.el.style.strokeDashoffset = s.L - v; drawn -= s.L; }
+    inkG.style.opacity = ms < 2050 ? 1 : 1 - cl((ms - 2050) / 250);
+    if (ms >= 2980) { const [x, y] = corner(), D2 = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * 1.15, band = Math.max(70, D2 * .09);
+      const rr = lerp(0, D2 + band, inOut((ms - 2980) / (END - 2980)));
+      ring.setAttribute('d', wobblyPath(x, y, rr, t * 1.6, .035)); hole.setAttribute('d', wobblyPath(x, y, Math.max(0, rr - band), t * 1.6 + 1, .035)); }
+    if (ms >= END) return finish();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+addEventListener('pagehide', () => { if (API) { try { navigator.sendBeacon('api/bye', ''); } catch (e) {} } });
+load().then(() => {
+  applySettings(); render(); tick(); splash();
+  setInterval(tick, 1000); setInterval(poll, 1500);
+  requestAnimationFrame(loop);
+});
+window.__dt = { Perso, Confetti, S: () => D.settings, D: () => D, apply: applySettings, LANGS, render, tick };   // pour les tests
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+@echo off
+echo Installation de Daily Task...
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0fichiers\install.ps1"

@@ -1,0 +1,65 @@
+<p align="center"><img src="icone.png" width="128" alt="Icône de Daily Task"></p>
+
+# 📓 Daily Task — tes devoirs, sur une seule page
+
+Une application pour **Windows 10 et 11** pour noter ses devoirs simplement : une page, des devoirs, des sous-tâches, une case à cocher. Et un petit bonhomme qui te félicite.
+
+<p align="center"><img src="captures/accueil.png" width="720" alt="Daily Task avec le thème bleu et orange"></p>
+
+## Fonctionnalités
+
+- **Une seule page** : chaque devoir a sa pastille, sa case à cocher et ses sous-tâches (avec « – »)
+- **Bouton « + Ajouter un devoir »** en haut à droite, date limite (Demain, Mercredi, En retard…)
+- **Grande horloge** et compteur des devoirs restants
+- **Code couleur** : une couleur de base et des couleurs spéciales pour chaque devoir
+- **16 thèmes** : sombre, jour, rose & bleu, bleu & orange, vert & orange, néon, océan, coucher de soleil…
+- **Fond animé** de ronds flous, discret, moyen ou fort
+- **7 curseurs** : normal, rond, croix, cible, étoile, bonhomme, traînée
+- **Taille de l'interface** et **taille du texte** réglables, 6 polices
+- **Images par seconde** au choix : 30, 60, 90, 120, 144, 160, 180, 200, 240 ou illimité
+- **Confettis aux couleurs du thème** quand tu coches un devoir
+- **Animation de lancement** liquide
+- **13 langues** : français, anglais, allemand, chinois, haut valyrien (Game of Thrones), espagnol, portugais, russe, japonais, arabe, italien, turc… et binaire 🤖
+- **Sauvegarde** : export et import de tes devoirs
+- **Compatible Claude** : tes devoirs sont dans `Documents\Daily Task\devoirs.json`, Claude peut les lire et en ajouter, et ils apparaissent dans l'appli en 1 à 2 secondes
+
+## Le personnage
+
+Un bonhomme gribouillé vit dans la fenêtre (seulement si les animations sont activées) :
+
+- « **Yes, good !** » quand tu coches ton premier devoir
+- toutes les 5 minutes : coucou, dab ou 6-7
+- toutes les 7 minutes : il sort un tableau « **do your task** »
+- toutes les 10 minutes : il se fait courser par un dinosaure 🦖
+
+<p align="center">
+  <img src="captures/yes-good.png" width="350" alt="Yes, good !">
+  <img src="captures/tableau.png" width="350" alt="Tableau do your task">
+  <img src="captures/dinosaure.png" width="350" alt="Le dinosaure">
+  <img src="captures/confettis.png" width="350" alt="Confettis">
+</p>
+
+## Réglages
+
+Tout se règle avec la roue ⚙️ en haut.
+
+<p align="center">
+  <img src="captures/reglages.png" width="350" alt="Panneau des réglages">
+  <img src="captures/langues.png" width="350" alt="Langues, ici en arabe">
+</p>
+
+## Installation
+
+1. **[⬇️ Télécharger Daily Task](https://github.com/Drolixxxou/daily-task/archive/refs/heads/main.zip)** (ou bouton vert **Code → Download ZIP** en haut de la page).
+2. Clic droit sur le zip → **Extraire tout**.
+3. Dans le dossier `daily-task-main`, double-clique sur **« Installer Daily Task.bat »**.
+4. Une icône **Daily Task** apparaît sur le bureau et dans le menu Démarrer. Tu peux supprimer le dossier téléchargé.
+
+> ⚠️ Windows peut afficher « Windows a protégé votre ordinateur » : c'est normal pour un programme gratuit non signé.
+> Clique sur **Informations complémentaires → Exécuter quand même**.
+
+Rien d'autre à installer : l'appli utilise PowerShell et Edge (ou Chrome), déjà présents sur Windows. Pas besoin des droits administrateur.
+
+## Désinstallation
+
+Double-clique sur **« Desinstaller Daily Task.bat »**. Tes devoirs restent dans `Documents\Daily Task`.
