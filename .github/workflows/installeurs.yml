@@ -183,4 +183,5 @@ jobs:
             NOTES="Version d'essai des installateurs, fabriquée automatiquement depuis la branche installeurs."
           fi
           gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag || true
+          if [ "$GITHUB_REF_NAME" = "main" ]; then gh release delete essai-installeurs --repo "$REPO" --yes --cleanup-tag || true; fi
           gh release create "$TAG" $FICHIERS --repo "$REPO" --target "$GITHUB_SHA" --title "$TITRE" --notes "$NOTES" $EXTRA
