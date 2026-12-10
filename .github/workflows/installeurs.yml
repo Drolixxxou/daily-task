@@ -175,7 +175,14 @@ jobs:
           ls -l dist
           if [ "$GITHUB_REF_NAME" = "main" ]; then
             TAG=v1.0; TITRE="Daily Task 1.0"; EXTRA="--latest"
-            FICHIERS=$(ls dist/Daily-Task-Setup.exe dist/Daily-Task.dmg 2>/dev/null)
+            FICHIERS=$(ls dist/Daily-Task-Setup.exe dist/Daily-Task.dmg 2>/dev/null || true)
+            # La release existe déjà : on remplace seulement les fichiers fabriqués cette fois
+            # (si GitHub n'a pas eu de Mac disponible, l'ancien .dmg reste en place).
+            if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+              gh release upload "$TAG" $FICHIERS --repo "$REPO" --clobber
+              echo "Fichiers mis à jour : $FICHIERS"
+              exit 0
+            fi
             NOTES="**Windows** : télécharge Daily-Task-Setup.exe et double-clique dessus.
           **Mac** : télécharge Daily-Task.dmg, ouvre-le et glisse Daily Task dans Applications."
           else
