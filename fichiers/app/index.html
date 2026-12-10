@@ -2,8 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Daily Task</title>
+<!-- version téléphone : « Ajouter à l'écran d'accueil » (ces fichiers n'existent que sur la version web) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Task">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0e10">
 <style>
 :root{
   --bg:#0e0e10; --ink:#f2f2f3;
@@ -201,6 +209,16 @@ select{background:var(--hover);border:1px solid var(--line);border-radius:9px;pa
 .claude code{display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;overflow-wrap:anywhere;margin:8px 0}
 .claude ol{margin:10px 0 0;padding-left:18px;color:var(--muted)}
 .btn2{font-size:13px;padding:6px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+.compte input{display:block;width:100%;margin:8px 0;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.compte .seg{margin-top:4px}
+.compte .seg .btn2{background:var(--ink);color:var(--bg)}
+.compte .st1 i.off{background:#f59e0b}
+.compte .st1 i.err{background:var(--danger)}
+.lnk{font-size:12.5px;color:var(--muted);text-decoration:underline;margin-top:10px;display:inline-block}
+.cmsg{font-size:12.5px;margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.cmsg:empty{display:none}
+@supports (padding:env(safe-area-inset-top)){.top{padding-top:env(safe-area-inset-top)}.saved{bottom:calc(14px + env(safe-area-inset-bottom))}}
+@media (max-width:600px){.top-in{padding:10px 14px}}
 .toast{position:fixed;left:50%;bottom:26px;z-index:70;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.2s}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{font-weight:700;text-decoration:underline}
@@ -245,6 +263,24 @@ select{background:var(--hover);border:1px solid var(--line);border-radius:9px;pa
       </div>
     </section>
     <section class="sec">
+      <h3>Compte</h3>
+      <div class="claude compte">
+        <div id="cOut">
+          Connecte-toi pour retrouver tes devoirs sur l'ordinateur et le téléphone.
+          <input type="email" id="cEmail" placeholder="Adresse e-mail" aria-label="Adresse e-mail" autocomplete="email">
+          <input type="password" id="cPass" placeholder="Mot de passe (6 caractères minimum)" aria-label="Mot de passe" autocomplete="current-password">
+          <div class="seg"><button class="btn2" id="cLogin">Se connecter</button><button id="cSignup">Créer un compte</button></div>
+          <button class="lnk" id="cForgot">Mot de passe oublié ?</button>
+        </div>
+        <div id="cIn" hidden>
+          <div class="st1"><i id="cDot"></i><span id="cEtat"></span></div>
+          <span id="cQuiTxt">Connecté avec</span> <b id="cQui"></b>
+          <div class="seg" style="margin-top:10px"><button id="cSync">Synchroniser maintenant</button><button id="cLogout">Se déconnecter</button></div>
+        </div>
+        <div class="cmsg" id="cMsg" role="status"></div>
+      </div>
+    </section>
+    <section class="sec" id="secClaude">
       <h3>Connexion à Claude</h3>
       <div class="claude">
         <div class="st1"><i></i>Prêt à être relié à Claude</div>
@@ -437,7 +473,21 @@ const TR_ROWS = [
   ['Normal', 'Normal', 'Normal', 'Normal', 'Normale', 'Normal'], ['Rond', 'Dot', 'Punto', 'Punkt', 'Punto', 'Ponto'],
   ['Croix', 'Cross', 'Cruz', 'Kreuz', 'Croce', 'Cruz'], ['Cible', 'Target', 'Diana', 'Zielscheibe', 'Bersaglio', 'Alvo'],
   ['Étoile', 'Star', 'Estrella', 'Stern', 'Stella', 'Estrela'], ['Bonhomme', 'Stickman', 'Monigote', 'Strichmännchen', 'Omino', 'Boneco'],
-  ['Traînée', 'Trail', 'Estela', 'Spur', 'Scia', 'Rasto']
+  ['Traînée', 'Trail', 'Estela', 'Spur', 'Scia', 'Rasto'],
+  // compte et synchronisation
+  ['Compte', 'Account', 'Cuenta', 'Konto', 'Account', 'Conta'],
+  ["Connecte-toi pour retrouver tes devoirs sur l'ordinateur et le téléphone.", 'Sign in to get your homework on your computer and your phone.', 'Inicia sesión para tener tus deberes en el ordenador y el móvil.', 'Melde dich an, um deine Aufgaben auf Computer und Handy zu haben.', 'Accedi per ritrovare i compiti sul computer e sul telefono.', 'Inicia sessão para teres os trabalhos no computador e no telemóvel.'],
+  ['Se connecter', 'Sign in', 'Iniciar sesión', 'Anmelden', 'Accedi', 'Iniciar sessão'],
+  ['Créer un compte', 'Create an account', 'Crear una cuenta', 'Konto erstellen', 'Crea un account', 'Criar conta'],
+  ['Mot de passe oublié ?', 'Forgot your password?', '¿Olvidaste la contraseña?', 'Passwort vergessen?', 'Password dimenticata?', 'Esqueceste a palavra-passe?'],
+  ['Connecté avec', 'Signed in as', 'Conectado con', 'Angemeldet als', 'Connesso con', 'Ligado com'],
+  ['Synchroniser maintenant', 'Sync now', 'Sincronizar ahora', 'Jetzt synchronisieren', 'Sincronizza ora', 'Sincronizar agora'],
+  ['Se déconnecter', 'Sign out', 'Cerrar sesión', 'Abmelden', 'Esci', 'Terminar sessão'],
+  ['Synchronisé ✓', 'Synced ✓', 'Sincronizado ✓', 'Synchronisiert ✓', 'Sincronizzato ✓', 'Sincronizado ✓'],
+  ['Synchronisation…', 'Syncing…', 'Sincronizando…', 'Synchronisiere…', 'Sincronizzazione…', 'A sincronizar…'],
+  ['Hors ligne : ce sera envoyé plus tard', "Offline: it'll be sent later", 'Sin conexión: se enviará más tarde', 'Offline: wird später gesendet', 'Offline: verrà inviato più tardi', 'Sem ligação: será enviado mais tarde'],
+  ['E-mail ou mot de passe incorrect.', 'Wrong e-mail or password.', 'Correo o contraseña incorrectos.', 'Falsche E-Mail oder falsches Passwort.', 'E-mail o password errati.', 'E-mail ou palavra-passe incorretos.'],
+  ["Compte créé ! Ouvre l'e-mail de confirmation, puis reviens te connecter ici.", 'Account created! Open the confirmation e-mail, then come back and sign in here.', '¡Cuenta creada! Abre el correo de confirmación y vuelve a iniciar sesión aquí.', 'Konto erstellt! Öffne die Bestätigungs-E-Mail und melde dich dann hier an.', "Account creato! Apri l'e-mail di conferma, poi torna qui ad accedere.", 'Conta criada! Abre o e-mail de confirmação e volta para iniciar sessão aqui.']
 ];
 const TR = {};
 const EXTRA = {
@@ -548,7 +598,7 @@ function tr(fr, vars) {
 const locale = () => (LANGS.find(x => x[0] === ((D.settings && D.settings.lang) || 'fr')) || LANGS[0])[2];
 // traduit les textes fixes de la page (en gardant le français d'origine en mémoire)
 const ORIG = new WeakMap();
-const SKIP = '#list, #clock, #date, #stTxt, #stSub, #dataPath, #toastTxt, #saved, #colorHint, #uiScaleV, #txtSizeV, #bHide, #themes, #fonts, #cursors, #bgInt, #fps, #langs, script, style, .brand';
+const SKIP = '#list, #clock, #date, #stTxt, #stSub, #dataPath, #toastTxt, #saved, #colorHint, #uiScaleV, #txtSizeV, #bHide, #themes, #fonts, #cursors, #bgInt, #fps, #langs, #cEtat, #cQui, #cMsg, script, style, .brand';
 function translatePage() {
   const roots = [document.querySelector('#app'), document.querySelector('#drawer'), document.querySelector('#toast')];
   for (const root of roots) {
@@ -576,7 +626,8 @@ function translatePage() {
 
 
 /* ================= stockage ================= */
-const API = location.protocol.startsWith('http');
+// le petit serveur de l'ordinateur (Windows / Mac) ; sur la version web (téléphone) il n'y en a pas
+const API = location.hostname === '127.0.0.1';
 async function load() {
   if (API) { try { const r = await fetch('api/data'); const j = await r.json(); mtime = j.mtime || 0; if (j.data) D = merge(j.data); return; } catch (e) {} }
   try { const s = localStorage.getItem('dailytask'); if (s) D = merge(JSON.parse(s)); } catch (e) {}
@@ -601,6 +652,7 @@ function save() {
     }
     dirty = false; $('#saved').textContent = tr('Enregistré ✓');
     setTimeout(() => { if (!dirty) $('#saved').textContent = ''; }, 1500);
+    Cloud.push();
   }, 350);
 }
 async function poll() {
@@ -611,8 +663,206 @@ function applyRemote() {
   if (!pendingRemote) return;
   if (document.activeElement && document.activeElement.classList.contains('t')) return;
   D = pendingRemote; pendingRemote = null; applySettings(); render();
+  Cloud.push();   // un changement fait dans le fichier (par Claude par exemple) part aussi sur le compte
 }
 document.addEventListener('focusout', () => setTimeout(applyRemote, 50));
+
+/* ================= compte et synchronisation (Supabase) ================= */
+// La clé ci-dessous est publique (faite pour être dans l'appli) : la base n'autorise chacun qu'à ses propres devoirs.
+const SB_URL = 'https://udexmbednxmfrvvftvty.supabase.co', SB_KEY = 'sb_publishable_GTmQNYqt3q7FmiwwJDJ97w_vlT_k9by';
+const WEB_URL = 'https://drolixxxou.github.io/daily-task/';   // version téléphone, où mènent les liens des e-mails
+const PAR_APPAREIL = ['ui', 'fps', 'cursor'];                  // réglages propres à chaque appareil (pas synchronisés)
+const Cloud = (() => {
+  let sess = null, version = 0, synced = null, busy = false, again = false, pending = false, etat = 'ok';
+  const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  sess = read('dailytask-compte');
+  const keep = () => write('dailytask-compte', sess);
+  const keepSnap = () => write('dailytask-synchro', synced && { v: version, dv: [...synced.dv], st: [...synced.st], set: synced.set });
+  const editing = () => document.activeElement && document.activeElement.classList.contains('t');
+  const shared = s => { const o = { ...(s || {}) }; PAR_APPAREIL.forEach(k => delete o[k]); return o; };
+
+  // photo de l'état actuel, ligne par ligne, pour n'envoyer que ce qui a changé
+  function snap(d) {
+    const dv = new Map(), st = new Map();
+    d.devoirs.forEach((x, i) => {
+      if (dv.has(x.id)) x.id = uid();
+      dv.set(x.id, JSON.stringify({ id: x.id, titre: x.titre, fait: x.fait, couleur: x.couleur, pour: x.pour, position: i }));
+      x.sous.forEach((s, j) => {
+        if (st.has(s.id)) s.id = uid();
+        st.set(s.id, JSON.stringify({ id: s.id, devoir_id: x.id, titre: s.titre, fait: s.fait, position: j }));
+      });
+    });
+    return { dv, st, set: JSON.stringify(shared(d.settings)) };
+  }
+
+  const MSG = { 'Invalid login credentials': 'E-mail ou mot de passe incorrect.', 'Email not confirmed': "Confirme d'abord ton adresse : ouvre l'e-mail reçu.",
+    'User already registered': 'Ce compte existe déjà : connecte-toi.', 'Password should be at least 6 characters.': 'Le mot de passe doit faire au moins 6 caractères.',
+    'Unable to validate email address: invalid format': "Cette adresse e-mail n'est pas valide." };
+  async function auth(path, body, method = 'POST', token) {
+    const h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+    if (token) h.Authorization = 'Bearer ' + token;
+    const r = await fetch(SB_URL + '/auth/v1/' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const m = j.msg || j.error_description || j.message || ('Erreur ' + r.status); const e = new Error(MSG[m] || m); e.status = r.status; throw e; }
+    return j;
+  }
+  function setSess(j) {
+    sess = { at: j.access_token, rt: j.refresh_token, exp: Date.now() / 1000 + (+j.expires_in || 3600),
+      email: (j.user && j.user.email) || (sess && sess.email) || '' };
+    keep();
+  }
+  function forget(msg) { sess = null; synced = null; version = 0; keep(); keepSnap(); ui(); if (msg) say(msg); }
+  async function refresh() {
+    try { setSess(await auth('token?grant_type=refresh_token', { refresh_token: sess.rt })); return true; }
+    catch (e) { if (e instanceof TypeError) throw e; forget('Ta connexion a expiré : reconnecte-toi.'); return false; }
+  }
+  async function rpc(fn, body, retry = true) {
+    if (!sess) throw new Error('déconnecté');
+    if (sess.exp - 60 < Date.now() / 1000 && !(await refresh())) throw new Error('déconnecté');
+    const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + sess.at, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    if (r.status === 401 && retry && await refresh()) return rpc(fn, body, false);
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && j.message) || ('Erreur ' + r.status));
+    return j;
+  }
+
+  // remplace les devoirs par ceux du compte (en gardant les réglages propres à cet appareil)
+  function apply(r) {
+    const local = {}; PAR_APPAREIL.forEach(k => { local[k] = S()[k]; });
+    D = merge({ version: 1, settings: Object.assign({ ...S() }, shared(r.settings), local), devoirs: r.devoirs });
+    version = r.version; synced = snap(D);
+    if (!r.settings) synced.set = '';   // le compte n'a pas encore de réglages : on enverra ceux-ci
+    keepSnap(); applySettings(); render(); save();
+  }
+  async function pull() {
+    const r = await rpc('dt_charger');
+    if (dirty || busy || editing()) { version = -1; return; }   // on réessaiera juste après
+    apply(r);
+  }
+  async function push() {
+    if (!sess || !synced) return;
+    if (busy) { again = true; return; }
+    busy = true; let other = false;
+    try {
+      do {
+        again = false;
+        const now = snap(D), old = synced, dv = [], st = [], delD = [], delS = [], parents = new Set();
+        for (const [id, j] of now.st) if (old.st.get(id) !== j) { const o = JSON.parse(j); st.push(o); parents.add(o.devoir_id); }
+        for (const [id, j] of now.dv) if (old.dv.get(id) !== j || parents.has(id)) dv.push(JSON.parse(j));
+        for (const id of old.st.keys()) if (!now.st.has(id)) delS.push(id);
+        for (const id of old.dv.keys()) if (!now.dv.has(id)) delD.push(id);
+        const set = now.set !== old.set ? JSON.parse(now.set) : null;
+        if (!dv.length && !st.length && !delD.length && !delS.length && !set) break;
+        status('sync');
+        const v = await rpc('dt_envoyer', { p_devoirs: dv, p_sous: st, p_suppr_devoirs: delD, p_suppr_sous: delS, p_reglages: set });
+        if (v !== version + 1) other = true;   // un autre appareil a aussi écrit entre-temps
+        synced = now; version = v; pending = false; keepSnap();
+      } while (again);
+      status('ok');
+    } catch (e) {
+      if (e instanceof TypeError) { pending = true; status('off'); }
+      else if (sess) { status('err', e.message); other = true; }   // refus de la base : on repart de ce qu'il y a sur le compte
+    } finally { busy = false; }
+    if (other && sess) { version = -1; check(); }
+  }
+  async function check() {
+    if (!sess || busy || dirty || editing()) return;
+    if (pending) return push();
+    try { if (!synced) { busy = true; try { await first(); } finally { busy = false; } return; }
+      const v = await rpc('dt_version'); if (v !== version) await pull(); status('ok'); }
+    catch (e) { status(e instanceof TypeError ? 'off' : 'err', e.message); }
+  }
+  // première connexion sur cet appareil : on ajoute au compte les devoirs déjà notés ici
+  async function first() {
+    const r = await rpc('dt_charger');
+    const ids = new Set(r.devoirs.map(d => d.id));
+    const ici = D.devoirs.filter(d => !ids.has(d.id) && (d.titre.trim() || d.sous.length));
+    apply(r);
+    if (ici.length) { D.devoirs.push(...ici); render(); save(); say(ici.length + (ici.length > 1 ? ' devoirs de cet appareil ajoutés' : ' devoir de cet appareil ajouté') + ' au compte.'); }
+    status('ok');
+  }
+
+  /* ---- affichage ---- */
+  function say(m) { $('#cMsg').textContent = m ? tr(m) : ''; }
+  function status(k, m) {
+    etat = k;
+    const t = { ok: 'Synchronisé ✓', sync: 'Synchronisation…', off: 'Hors ligne : ce sera envoyé plus tard', err: 'Erreur de synchronisation' }[k];
+    $('#cEtat').textContent = tr(t) + (k === 'err' && m ? ' (' + m + ')' : '');
+    $('#cDot').className = k === 'off' ? 'off' : k === 'err' ? 'err' : '';
+    if (k === 'off' && sess) $('#saved').textContent = tr(t);
+  }
+  function ui() {
+    $('#cOut').hidden = !!sess; $('#cIn').hidden = !sess;
+    $('#cQui').textContent = sess ? sess.email : '';
+    if (sess) status(etat);
+  }
+  async function act(btn, fn) {
+    btn.disabled = true; say('');
+    try { await fn(); } catch (e) { say(e instanceof TypeError ? "Pas d'internet : réessaie dans un moment." : e.message); }
+    finally { btn.disabled = false; }
+  }
+  const fields = () => {
+    const email = $('#cEmail').value.trim(), password = $('#cPass').value;
+    if (!email || !password) throw new Error('Écris ton adresse e-mail et ton mot de passe.');
+    return { email, password };
+  };
+  $('#cLogin').addEventListener('click', e => act(e.currentTarget, async () => {
+    setSess(await auth('token?grant_type=password', fields()));
+    $('#cPass').value = ''; synced = null; ui(); await check();
+  }));
+  $('#cSignup').addEventListener('click', e => act(e.currentTarget, async () => {
+    const f = fields();
+    if (f.password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères.');
+    const j = await auth('signup?redirect_to=' + encodeURIComponent(WEB_URL), f);
+    if (j.access_token) { setSess(j); synced = null; ui(); await check(); return; }
+    $('#cPass').value = '';
+    say("Compte créé ! Ouvre l'e-mail de confirmation, puis reviens te connecter ici.");
+  }));
+  $('#cForgot').addEventListener('click', e => act(e.currentTarget, async () => {
+    const email = $('#cEmail').value.trim();
+    if (!email) throw new Error("Écris d'abord ton adresse e-mail au-dessus.");
+    await auth('recover?redirect_to=' + encodeURIComponent(WEB_URL), { email });
+    say('Un e-mail pour changer de mot de passe vient de partir.');
+  }));
+  ['#cEmail', '#cPass'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') $('#cLogin').click(); }));
+  $('#cLogout').addEventListener('click', e => act(e.currentTarget, async () => {
+    const at = sess && sess.at;
+    forget('Déconnecté. Tes devoirs restent sur cet appareil.');
+    if (at) await auth('logout', null, 'POST', at).catch(() => {});
+  }));
+  $('#cSync').addEventListener('click', e => act(e.currentTarget, async () => { version = -1; await push(); await check(); }));
+
+  /* ---- démarrage ---- */
+  async function start() {
+    if (!API) $('#secClaude').hidden = true;
+    // retour d'un lien reçu par e-mail (confirmation du compte ou nouveau mot de passe)
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('access_token') || h.get('error_description')) history.replaceState(null, '', location.pathname + location.search);
+    if (h.get('error_description')) say(h.get('error_description'));
+    if (h.get('access_token')) {
+      sess = null; synced = null;
+      setSess({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in') });
+      try { const u = await auth('user', null, 'GET', sess.at); sess.email = u.email || ''; keep(); } catch (e) {}
+      if (h.get('type') === 'recovery') {
+        const p = prompt(tr('Choisis ton nouveau mot de passe (6 caractères minimum) :'));
+        if (p && p.length >= 6) { try { await auth('user', { password: p }, 'PUT', sess.at); say('Mot de passe changé ✓'); } catch (e) { say(e.message); } }
+      } else say('Adresse confirmée ✓ Tu es connecté.');
+      write('dailytask-synchro', null);
+    }
+    ui();
+    if (!sess) return;
+    const s = read('dailytask-synchro');
+    try {
+      if (s) { synced = { dv: new Map(s.dv), st: new Map(s.st), set: s.set }; version = s.v; await push(); }
+      await check();
+    } catch (e) { status(e instanceof TypeError ? 'off' : 'err', e.message); }
+  }
+  addEventListener('online', () => check());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  return { start, push, check };
+})();
 
 /* ================= réglages ================= */
 function lum(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
@@ -1209,6 +1459,7 @@ load().then(() => {
   applySettings(); render(); tick(); splash();
   setInterval(tick, 1000); setInterval(poll, 1500);
   requestAnimationFrame(loop);
+  Cloud.start(); setInterval(Cloud.check, 4000);
 });
 window.__dt = { Perso, Confetti, S: () => D.settings, D: () => D, apply: applySettings, LANGS, render, tick };   // pour les tests
 }

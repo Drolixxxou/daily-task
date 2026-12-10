@@ -2,7 +2,7 @@
 
 # 📓 Daily Task — tes devoirs, sur une seule page
 
-Une application pour **Windows** et **Mac** pour noter ses devoirs simplement : une page, des devoirs, des sous-tâches, une case à cocher. Et un petit bonhomme qui te félicite.
+Une application pour **Windows**, **Mac** et **iPhone** pour noter ses devoirs simplement : une page, des devoirs, des sous-tâches, une case à cocher. Et un petit bonhomme qui te félicite.
 
 <p align="center"><img src="captures/accueil.png" width="720" alt="Daily Task avec le thème bleu et orange"></p>
 
@@ -78,6 +78,12 @@ Pas besoin des droits administrateur. Tes devoirs sont enregistrés dans `Docume
 > Sur les macOS plus anciens, tu peux aussi faire **clic droit sur l'appli → Ouvrir**.
 
 Tes devoirs sont enregistrés dans `Documents/Daily Task`.
+
+### iPhone (et Android)
+
+1. Ouvre **https://drolixxxou.github.io/daily-task/** dans Safari.
+2. Touche **Partager**, puis **Sur l'écran d'accueil**.
+3. Dans ⚙️ → **Compte**, connecte-toi avec le même e-mail que sur l'ordinateur : tes devoirs arrivent.
 
 ## Désinstallation
 
