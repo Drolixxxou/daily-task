@@ -2,6 +2,14 @@
 
 # 📓 Daily Task — tes devoirs, sur une seule page
 
+<p align="center">
+  <a href="https://discord.gg/pqFUYNBgWH"><img src="https://img.shields.io/badge/Discord-Rejoindre%20le%20serveur-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Rejoindre le serveur Discord"></a>
+</p>
+
+> 💬 **Plus d'informations, une question, un bug ? Rejoins le [serveur Discord](https://discord.gg/pqFUYNBgWH) !**
+> Tutoriel d'installation, aide et nouveautés : je réponds directement là-bas.
+> *More info, a question or a bug? Join the [Discord server](https://discord.gg/pqFUYNBgWH)!*
+
 Une application pour **Windows**, **Mac** et **iPhone** pour noter ses devoirs simplement : une page, des devoirs, des sous-tâches, une case à cocher. Et un petit bonhomme qui te félicite.
 
 <p align="center"><img src="captures/accueil.png" width="720" alt="Daily Task avec le thème bleu et orange"></p>
@@ -91,3 +99,7 @@ Tes devoirs sont enregistrés dans `Documents/Daily Task`.
 - **Mac** : mets **Daily Task** du dossier Applications à la corbeille.
 
 Dans les deux cas, tes devoirs restent dans `Documents/Daily Task`.
+
+## 💬 Discord
+
+Aide, questions, bugs, idées et nouveautés : **[rejoins le serveur Discord](https://discord.gg/pqFUYNBgWH)**.
