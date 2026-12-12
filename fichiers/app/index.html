@@ -186,16 +186,17 @@ kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-botto
         <button class="fz-btn big" id="fStart">Démarrer</button>
         <button class="fz-btn" id="fSkip" aria-label="Passer à la suite" title="Passer">⏭</button>
       </div>
+      <button class="zen-exit" id="zenExit">Quitter le mode zen <kbd>Échap</kbd></button>
       <div class="fz-task"><span>Sur :</span><select id="fTask" aria-label="Devoir travaillé"></select></div>
     </div>
     <canvas id="fCanvas" aria-hidden="true"></canvas>
   </div>
   <div class="fz-grid">
     <div class="card"><h3>Réglages du minuteur</h3>
-      <div class="line"><span>Concentration (min)</span><input type="number" id="f_travail" min="1" max="240"></div>
-      <div class="line"><span>Petite pause (min)</span><input type="number" id="f_pause" min="1" max="60"></div>
-      <div class="line"><span>Grande pause (min)</span><input type="number" id="f_longue" min="1" max="90"></div>
-      <div class="line"><span>Sessions avant la grande pause</span><input type="number" id="f_cycles" min="1" max="12"></div>
+      <div class="line"><span>Concentration (min)</span><div class="stepper" id="st_travail" data-label="Concentration (min)"></div></div>
+      <div class="line"><span>Petite pause (min)</span><div class="stepper" id="st_pause" data-label="Petite pause (min)"></div></div>
+      <div class="line"><span>Grande pause (min)</span><div class="stepper" id="st_longue" data-label="Grande pause (min)"></div></div>
+      <div class="line"><span>Sessions avant la grande pause</span><div class="stepper" id="st_cycles" data-label="Sessions avant la grande pause"></div></div>
       <div class="line"><span>Enchaîner tout seul</span><button class="sw2" role="switch" id="f_auto" aria-label="Enchaîner tout seul"></button></div>
       <div class="line"><span>Tic-tac</span><button class="sw2" role="switch" id="f_tic" aria-label="Tic-tac"></button></div>
       <div class="line"><span>Mode zen<small>Cache le reste pendant la session.</small></span><button class="sw2" role="switch" id="f_zen" aria-label="Mode zen"></button></div>
@@ -468,8 +469,28 @@ body.focus-on main{display:none}
 .big-n{font-size:30px;font-weight:300}
 .top-dv{font-size:13px;display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .top-dv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.zen .top,body.zen .fz-grid,body.zen .fz-top{opacity:.08;transition:opacity 1.2s}
-body.zen .top:hover,body.zen .fz-grid:hover,body.zen .fz-top:hover{opacity:1}
+/* mode zen : seul le minuteur reste visible pendant la concentration */
+.top,.fz-grid,.fz-top,.fz-task,#fCanvas{transition:opacity .9s var(--e-out)}
+body.zen .top,body.zen .fz-grid,body.zen .fz-top,body.zen .fz-task,body.zen #fCanvas{opacity:.05}
+body.zen .top:hover,body.zen .fz-grid:hover,body.zen .fz-top:hover,body.zen .fz-task:hover,body.zen .top:focus-within,body.zen .fz-grid:focus-within,body.zen .fz-top:focus-within{opacity:1}
+.zen-exit{display:none;margin:0 auto 10px;padding:6px 14px;border-radius:20px;background:var(--hover);color:var(--muted);font-size:12.5px;align-items:center;gap:8px}
+.zen-exit kbd{font:inherit;font-size:11px;padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+body.zen .zen-exit{display:flex;animation:chipIn .5s var(--e-out)}
+/* compteur +/− */
+.stepper{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:12px;background:var(--hover);border:1px solid var(--line);flex:none}
+.st-b{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:var(--ink);background:transparent;position:relative;transition:background var(--d-s),transform var(--d-s) var(--e-spring),opacity var(--d-s)}
+.st-b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.st-b:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.st-b:active:not(:disabled),.stepper.hold .st-b:active{transform:scale(.88);background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.st-b:disabled{opacity:.28;cursor:default}
+.st-v{position:relative;overflow:hidden;min-width:46px;height:40px;display:grid;place-items:center;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;border-radius:8px;outline-offset:2px}
+.st-v>i{grid-area:1/1;font-style:normal}
+.card .line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* bouton Discord (tout en bas des réglages) */
+.discord-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px 14px;border-radius:12px;background:#5865F2;color:#fff;font-weight:650;font-size:14.5px;text-decoration:none;transition:transform var(--d-s) var(--e-spring),filter var(--d-s),box-shadow var(--d-m) var(--e-out)}
+.discord-btn svg{width:22px;height:22px;fill:currentColor}
+.discord-btn:hover{filter:brightness(1.08);box-shadow:0 10px 26px -14px #5865F2}
+.discord-btn:active{transform:scale(.97)}
 </style>
 <div id="scrollbar" aria-hidden="true"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mcard" id="mcard"></div></div>
@@ -502,8 +523,18 @@ body.zen .top:hover,body.zen .fz-grid:hover,body.zen .fz-top:hover{opacity:1}
     </section>
     <section class="sec" id="secPerso">
       <h3>Le personnage</h3>
-      <div class="line"><span>Personnage<small>Une animation par minute, à tour de rôle : coucou, super-héros, tableau, baleine, dinosaure, homme-araignée. « Yes, good ! » et victoire quand tu coches.</small></span><button class="sw2" role="switch" data-k="character" aria-label="Personnage"></button></div>
+      <div class="line"><span>Personnage<small>Une animation toutes les 3 min 30, à tour de rôle. Et des surprises quand tu coches tout, finis une session Focus, tiens une série de 7 jours… ou laisses traîner un devoir en retard.</small></span><button class="sw2" role="switch" data-k="character" aria-label="Personnage"></button></div>
       <div class="test" id="tests">
+        <button data-scene="sabres">Voir : sabres laser</button>
+        <button data-scene="voiture">Voir : voiture</button>
+        <button data-scene="parachute">Voir : parachute</button>
+        <button data-scene="devoir">Voir : devoir qui s'enfuit</button>
+        <button data-scene="ninja">Voir : ninja</button>
+        <button data-scene="reveil">Voir : réveil</button>
+        <button data-scene="focus">Voir : fin de Focus</button>
+        <button data-scene="serie">Voir : série de 7 jours</button>
+        <button data-scene="toutfait">Voir : tout coché</button>
+        <button data-scene="retard">Voir : devoir en retard</button>
         <button data-scene="heros">Voir : super-héros</button>
         <button data-scene="baleine">Voir : baleine</button>
         <button data-scene="araignee">Voir : homme-araignée</button>
@@ -578,9 +609,12 @@ body.zen .top:hover,body.zen .fz-grid:hover,body.zen .fz-top:hover{opacity:1}
         </ol>
       </div>
     </section>
-    <section class="sec" style="border:0">
+    <section class="sec">
       <h3>Sauvegarde</h3>
       <div class="seg"><button id="bExport">Exporter mes devoirs</button><label style="position:relative;cursor:pointer">Importer<input type="file" id="fImport" accept=".json,application/json" style="position:absolute;inset:0;opacity:0"></label></div>
+    </section>
+    <section class="sec" id="secDiscord" style="border:0">
+      <a class="discord-btn" id="discordBtn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.8 19.8 0 0 0 6 3l1.3-2.1a12.7 12.7 0 0 1-2-1l.5-.4a14 14 0 0 0 12.1 0l.5.4a12.6 12.6 0 0 1-2 1L17.9 21a19.7 19.7 0 0 0 6-3c.5-5.1-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>Rejoindre le Discord</a>
     </section>
   </div>
 </aside>
@@ -590,7 +624,8 @@ body.zen .top:hover,body.zen .fz-grid:hover,body.zen .fz-top:hover{opacity:1}
 <script>
 {
 const $ = s => document.querySelector(s);
-const APP_VERSION = '2.0.0';   // ← à augmenter à chaque nouvelle version (voir PUBLIER.md)
+const APP_VERSION = '2.1.0';
+const DISCORD_INVITE = 'https://discord.gg/pqFUYNBgWH';   // lien d'invitation du serveur (le même que dans le README)   // ← à augmenter à chaque nouvelle version (voir PUBLIER.md)
 /* ================= données ================= */
 const THEMES = [
   ['sombre', 'Sombre', '#0e0e10', '#f2f2f3', ['#8b8bff', '#ff8bd1']],
@@ -878,7 +913,47 @@ for (const code in EXTRA) { TR[code] = {}; TR_ROWS.forEach((r, i) => { TR[code][
 // binaire (pour la vanne) : chaque mot anglais devient le code binaire de sa première lettre, les nombres passent en binaire
 const toBin = n => (+n).toString(2);
 const binNums = str => String(str).replace(/\d+/g, toBin);
+// textes des animations : [anglais, espagnol, allemand, italien, portugais, chinois, russe, japonais, arabe, turc]
+const ANIM_TR = {
+  'Tout est fait !': ['All done!', '¡Todo hecho!', 'Alles erledigt!', 'Tutto fatto!', 'Está tudo feito!', '全部完成！', 'Всё сделано!', '全部終わった！', 'تم كل شيء!', 'Hepsi bitti!'],
+  'Coucou !': ['Hi there!', '¡Hola!', 'Hallo!', 'Ciao!', 'Olá!', '你好！', 'Привет!', 'やあ！', 'مرحبًا!', 'Selam!'],
+  'Allez, au boulot !': ['Come on, get to work!', '¡Venga, a trabajar!', 'Los, an die Arbeit!', 'Dai, al lavoro!', 'Vá, ao trabalho!', '好了，开工！', 'Ну всё, за работу!', 'さあ、仕事だ！', 'هيا، إلى العمل!', 'Hadi, işbaşına!'],
+  "Allez, je m'y mets !": ["OK, I'm on it!", '¡Venga, me pongo!', 'Okay, ich fang an!', 'Ok, mi ci metto!', 'Vá, vou começar!', '好，我开始做！', 'Ладно, берусь!', 'よし、やるぞ！', 'حسنًا، سأبدأ!', 'Tamam, başlıyorum!'],
+  "Attends… c'est quoi ça ?!": ["Wait… what's that?!", 'Espera… ¿qué es eso?!', 'Moment… was ist das?!', "Aspetta… cos'è quello?!", 'Espera… o que é aquilo?!', '等等……那是什么？！', 'Стоп… это что такое?!', '待って…あれ何？！', 'انتظر… ما هذا؟!', 'Dur… o ne?!'],
+  'Attrape-moi si tu peux !': ['Catch me if you can!', '¡Atrápame si puedes!', 'Fang mich doch!', 'Prendimi se ci riesci!', 'Apanha-me se conseguires!', '有本事来抓我！', 'Поймай, если сможешь!', '捕まえてごらん！', 'أمسكني إن استطعت!', 'Yakalayabilirsen yakala!'],
+  'Attrapé !': ['Got you!', '¡Te pillé!', 'Hab dich!', 'Preso!', 'Apanhei-te!', '抓到了！', 'Попался!', 'つかまえた！', 'أمسكتك!', 'Yakaladım!'],
+  'Au secours !': ['Help!', '¡Socorro!', 'Hilfe!', 'Aiuto!', 'Socorro!', '救命啊！', 'Помогите!', '助けて！', 'النجدة!', 'İmdat!'],
+  'Encore un civil… Dégage, minus !': ['Another civilian… Move it, shorty!', 'Otro civil… ¡Largo, enano!', 'Noch ein Zivilist… Weg da, Zwerg!', 'Un altro civile… Sparisci, nanerottolo!', 'Mais um civil… Sai daí, baixinho!', '又一个平民……让开，小不点！', 'Ещё один гражданский… Брысь, мелкий!', 'また一般人か…どけ、チビ！', 'مدني آخر… ابتعد يا قزم!', 'Bir sivil daha… Çekil, ufaklık!'],
+  "Euh… y'avait pas de panneau…": ['Uh… there was no sign…', 'Eh… no había ninguna señal…', 'Äh… da war kein Schild…', "Ehm… non c'era nessun cartello…", 'Hã… não havia placa nenhuma…', '呃……没看到牌子啊……', 'Э… тут не было знака…', 'えっと…標識なかったよ…', 'آه… لم تكن هناك لافتة…', 'Şey… tabela yoktu ki…'],
+  'Je suis en retard !!': ["I'm late!!", '¡¡Llego tarde!!', 'Ich bin zu spät!!', 'Sono in ritardo!!', 'Estou atrasado!!', '我要迟到了！！', 'Я опаздываю!!', '遅刻だ！！', 'لقد تأخرت!!', 'Geç kaldım!!'],
+  'Le panneau, c’est MOI.': ['I AM the sign.', 'La señal soy YO.', 'Das Schild bin ICH.', 'Il cartello sono IO.', 'A placa sou EU.', '我就是牌子。', 'Знак — это Я.', '標識は、オレだ。', 'اللافتة هي أنا.', 'Tabela BENİM.'],
+  'Minus ?': ['Shorty?', '¿Enano?', 'Zwerg?', 'Nanerottolo?', 'Baixinho?', '小不点？', 'Мелкий?', 'チビ？', 'قزم؟', 'Ufaklık mı?'],
+  "Oh ! T'es fou ou quoi ?!": ['Hey! Are you crazy?!', '¡Eh! ¿Estás loco o qué?!', 'Hey! Spinnst du?!', 'Ehi! Sei matto?!', 'Ei! Estás maluco?!', '喂！你疯了吗？！', 'Эй! Ты с ума сошёл?!', 'おい！正気か？！', 'هيه! هل جننت؟!', 'Hey! Delirdin mi?!'],
+  'On continue !': ['Keep it going!', '¡Seguimos!', 'Weiter so!', 'Avanti così!', 'Continuamos!', '继续加油！', 'Продолжаем!', 'この調子！', 'لنستمر!', 'Devam!'],
+  'Pardooon !': ['Sorryyy!', '¡Perdóoon!', 'Entschuldiguuung!', 'Scusaaa!', 'Desculpaaa!', '对不起——！', 'Простиии!', 'ごめーん！', 'آسف!!', 'Pardooon!'],
+  "Pile à l'heure !": ['Right on time!', '¡Justo a tiempo!', 'Genau pünktlich!', 'Giusto in tempo!', 'Mesmo a tempo!', '刚好准时！', 'Точно вовремя!', 'ぴったり時間通り！', 'في الوقت تمامًا!', 'Tam zamanında!'],
+  "Qu'est-ce que tu fais à me rouler dessus ?!": ['Why are you driving over me?!', '¿¡Qué haces pasándome por encima?!', 'Was fährst du einfach über mich drüber?!', 'Che fai, mi passi sopra?!', 'O que estás a fazer a passar-me por cima?!', '你干嘛从我身上开过去？！', 'Ты зачем по мне едешь?!', 'なんで上を走ってるんだ？！', 'لماذا تمرّ فوقي؟!', 'Neden üstümden geçiyorsun?!'],
+  'Repos bien mérité…': ['Well-earned rest…', 'Descanso merecido…', 'Wohlverdiente Pause…', 'Riposo meritato…', 'Descanso merecido…', '应得的休息……', 'Заслуженный отдых…', 'ご褒美の休憩…', 'راحة مستحقة…', 'Hak edilmiş mola…'],
+  'Session terminée !': ['Session complete!', '¡Sesión terminada!', 'Sitzung beendet!', 'Sessione finita!', 'Sessão terminada!', '专注结束！', 'Сессия завершена!', 'セッション終了！', 'انتهت الجلسة!', 'Oturum bitti!'],
+  'Série de {n} jours !': ['{n}-day streak!', '¡Racha de {n} días!', '{n} Tage am Stück!', 'Serie di {n} giorni!', 'Sequência de {n} dias!', '连续 {n} 天！', '{n} дней подряд!', '{n}日連続！', 'سلسلة {n} أيام!', '{n} günlük seri!'],
+  'Ton voisin sympa !': ['Your friendly neighbour!', '¡Tu vecino amigable!', 'Dein freundlicher Nachbar!', 'Il tuo amichevole vicino!', 'O teu vizinho simpático!', '你友好的邻居！', 'Твой дружелюбный сосед!', '親愛なる隣人さ！', 'جارك اللطيف!', 'Dost canlısı komşun!'],
+  'Trop facile.': ['Too easy.', 'Demasiado fácil.', 'Viel zu leicht.', 'Troppo facile.', 'Fácil demais.', '太简单了。', 'Слишком легко.', '楽勝。', 'سهل جدًا.', 'Çok kolay.'],
+  'Un devoir est en retard…': ['A homework is overdue…', 'Hay un deber atrasado…', 'Eine Aufgabe ist überfällig…', 'Un compito è in ritardo…', 'Há um trabalho atrasado…', '有作业逾期了……', 'Задание просрочено…', '宿題が遅れてる…', 'هناك واجب متأخر…', 'Bir ödev gecikti…'],
+  'Vroum vroum !': ['Vroom vroom!', '¡Brum brum!', 'Brumm brumm!', 'Brum brum!', 'Vrum vrum!', '轰轰！', 'Врум-врум!', 'ブンブン！', 'فروم فروم!', 'Vın vın!'],
+  'Youhouuu !': ['Woohooo!', '¡Yujuuu!', 'Juhuuu!', 'Uhuuu!', 'Uhuuu!', '呜呼——！', 'Ю-ху-у!', 'ヤッホー！', 'ياهووو!', 'Yuhuuu!'],
+  '…maman…': ['…mommy…', '…mamá…', '…Mama…', '…mamma…', '…mamã…', '……妈妈……', '…мама…', '…ママ…', '…ماما…', '…anne…'],
+  'Fais tes devoirs': ['do your homework', 'haz tus deberes', 'mach deine Aufgaben', 'fai i compiti', 'faz os trabalhos', '快写作业', 'делай уроки', '宿題やって', 'قم بواجبك', 'ödevini yap'],
+  'clic !': ['click!', '¡clic!', 'klick!', 'clic!', 'clique!', '咔嗒！', 'щёлк!', 'カチッ！', 'طق!', 'klik!'],
+  'Moins': ['Less', 'Menos', 'Weniger', 'Meno', 'Menos', '减少', 'Меньше', '減らす', 'أقل', 'Azalt'],
+  'Plus': ['More', 'Más', 'Mehr', 'Più', 'Mais', '增加', 'Больше', '増やす', 'أكثر', 'Artır'],
+  'Rejoindre le Discord': ['Join the Discord', 'Unirse al Discord', 'Dem Discord beitreten', 'Unisciti al Discord', 'Entrar no Discord', '加入 Discord', 'Вступить в Discord', 'Discord に参加', 'انضم إلى ديسكورد', "Discord'a katıl"],
+  'Quitter le mode zen': ['Leave zen mode', 'Salir del modo zen', 'Zen-Modus verlassen', 'Esci dalla modalità zen', 'Sair do modo zen', '退出禅模式', 'Выйти из дзен-режима', '禅モードを終了', 'الخروج من وضع الزن', 'Zen modundan çık'],
+};
+['en', 'es', 'de', 'it', 'pt', 'zh', 'ru', 'ja', 'ar', 'tr'].forEach((c, j) => { TR[c] = TR[c] || {}; for (const fr in ANIM_TR) TR[c][fr] = ANIM_TR[fr][j]; });
+TR.va = TR.va || {}; for (const fr in ANIM_TR) if (!TR.va[fr]) TR.va[fr] = ANIM_TR[fr][0];   // haut valyrien : on reprend l'anglais
+
 TR.bin = {}; TR_ROWS.forEach(r => { TR.bin[r[0]] = r[1].replace(/\{(\w)\}|[A-Za-z][\w'’-]*/g, (m, v) => v ? m : m.charCodeAt(0).toString(2)); });
+for (const fr in ANIM_TR) TR.bin[fr] = ANIM_TR[fr][0].replace(/\{(\w)\}|[A-Za-z][\w'’-]*/g, (m, v) => v ? m : m.charCodeAt(0).toString(2));
 function tr(fr, vars) {
   const l = (typeof D !== 'undefined' && D.settings && D.settings.lang) || 'fr';
   let s = (TR[l] && TR[l][fr]) || fr;
@@ -925,6 +1000,7 @@ async function load() {
 function merge(d) {
   d = d || {};
   d.settings = Object.assign({ ...DEFAULTS }, d.settings || {});
+  delete d.settings.undefined;   // reste d'un ancien bug (interrupteurs sans data-k)
   if (d.settings.theme === 'dark') d.settings.theme = 'sombre';
   if (d.settings.theme === 'light') d.settings.theme = 'jour';
   d.devoirs = (d.devoirs || []).map(x => { const ex = x.extra || {}; return { id: x.id || uid(), titre: x.titre || '', fait: !!x.fait, couleur: x.couleur || '', pour: x.pour || '',
@@ -1184,7 +1260,7 @@ function applySettings() {
   document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.l === s.lang));
   document.querySelectorAll('#cursors button').forEach(b => b.classList.toggle('on', b.dataset.c === s.cursor));
   document.querySelectorAll('#bgInt button').forEach((b, i) => b.classList.toggle('on', i === s.bgInt));
-  document.querySelectorAll('.sw2').forEach(b => b.setAttribute('aria-checked', String(!!s[b.dataset.k])));
+  document.querySelectorAll('.sw2[data-k]').forEach(b => b.setAttribute('aria-checked', String(!!s[b.dataset.k])));
   $('#fps').value = String(s.fps);
   document.querySelectorAll('#intens button').forEach(b => b.classList.toggle('on', +b.dataset.in === (s.intensite ?? 1)));
   if ($('#majAuto')) $('#majAuto').setAttribute('aria-checked', String(s.majAuto !== false));
@@ -1220,7 +1296,7 @@ $('#bgInt').addEventListener('click', e => { const b = e.target.closest('[data-i
 $('#uiScale').addEventListener('input', e => { S().ui = +e.target.value; applySettings(); save(); });
 $('#txtSize').addEventListener('input', e => { S().size = +e.target.value; applySettings(); save(); });
 $('#fps').addEventListener('change', e => { S().fps = +e.target.value; save(); });
-document.querySelectorAll('.sw2').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; S()[k] = !S()[k]; applySettings(); save(); }));
+document.querySelectorAll('.sw2[data-k]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; S()[k] = !S()[k]; applySettings(); save(); }));
 function openDrawer(on) { const was = $('#drawer').classList.contains('on'); $('#drawer').classList.toggle('on', on); $('#scrim').classList.toggle('on', on); if (on && !was) Motion.drawer(); }
 $('#bReglages').addEventListener('click', e => { e.stopPropagation(); openDrawer(true); });
 $('#bClose').addEventListener('click', () => openDrawer(false));
@@ -1238,7 +1314,7 @@ $('#fImport').addEventListener('change', async e => {
   catch (err) { toast('Ce fichier ne contient pas de devoirs', false); }
   e.target.value = '';
 });
-if (API) fetch('api/info').then(r => r.json()).then(j => { if (j.dataFile) $('#dataPath').textContent = j.dataFile; if (j.plateforme) PLATEFORME = j.plateforme; $('#veilleRow').hidden = PLATEFORME !== 'windows'; Rappels.syncMac(); notifUi(); }).catch(() => {});
+if (API) fetch('api/info').then(r => r.json()).then(j => { if (j.dataFile) $('#dataPath').textContent = j.dataFile; if (j.plateforme) PLATEFORME = j.plateforme; $('#veilleRow').hidden = PLATEFORME !== 'windows'; if (PLATEFORME === 'mac') $('#discordBtn').removeAttribute('target'); Rappels.syncMac(); notifUi(); }).catch(() => {});
 
 /* ================= menu couleur ================= */
 function closeMenus() { $('#mCouleur').classList.remove('open'); $('#bCouleur').setAttribute('aria-expanded', 'false'); }
@@ -1335,7 +1411,7 @@ function celebrate(ev, d) {
   if (S().sounds) tic();
   const now = Date.now(), first = now - lastCheck > 25000; lastCheck = now;
   const allDone = D.devoirs.length > 0 && D.devoirs.every(v => v.fait);
-  if (allDone) Perso.play('victoire');
+  if (allDone) Perso.play('toutfait');
   else if (first) Perso.play('yes');   // seulement la première case d'une série
 }
 $('#list').addEventListener('click', e => {
@@ -1496,15 +1572,15 @@ const Confetti = (() => {
 
 /* ================= le personnage : bonhomme bâton en 3D ================= */
 // Toutes les ANIM_INTERVAL secondes, l'animation suivante de CYCLE est jouée, puis le cycle recommence.
-const ANIM_INTERVAL = 60;
-const CYCLE = ['coucou', 'heros', 'tableau', 'baleine', 'dino', 'araignee'];
+const ANIM_INTERVAL = 210;   // 3 min 30
+const CYCLE = ['coucou', 'heros', 'sabres', 'tableau', 'voiture', 'baleine', 'parachute', 'devoir', 'dino', 'ninja', 'araignee', 'reveil'];
 const Perso = (() => {
   const RAD = Math.PI / 180, TAU = Math.PI * 2;
   const P0 = { la1: 15, la2: 10, ra1: -15, ra2: -10, ll1: 8, ll2: 0, rl1: -8, rl2: 0, lab: 10, rab: 10, llb: 5, rlb: 5, lab2: 0, rab2: 0,
     lean: 0, tilt: 0, drop: 0, mouth: 'smile', eyes: 'n', look: 0 };
   const pose = o => ({ ...P0, ...o });
   let scene = null, fixed = null; const queue = [];
-  const clock0 = performance.now() / 1000; let nextAt = ANIM_INTERVAL, cyc = 0;
+  const clock0 = performance.now() / 1000; let nextAt = ANIM_INTERVAL, cyc = 0, retardVu = false;
   const ink = () => themeOf()[3], paper = () => themeOf()[2];
   const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -1683,7 +1759,7 @@ const Perso = (() => {
   function puff(ctx, x, y, r, a, seed) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ink(); scribCircle(ctx, x, y, r, 2.4, seed); ctx.restore(); }
   function dust(ctx, C, x, z, t, t0, n = 6, k = 1) { const u = (t - t0) / .9; if (u < 0 || u > 1) return; const p = proj(C, [x, 0, z]); for (let i = 0; i < n; i++) { const sg = i % 2 ? 1 : -1, d = (20 + i * 9) * E.out(u) * p[2] * k; puff(ctx, p[0] + sg * d, p[1] - 6 * p[2] - E.out(u) * (6 + i * 2) * p[2], (5 + i * 1.5) * p[2] * k * (.6 + u), (1 - u) * .6, 300 + i); } }
   function star(ctx, x, y, r, seed) { const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU - Math.PI / 2, rr = i % 2 ? r * .45 : r; pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } scribLine(ctx, pts, 2, seed); }
-  function word(ctx, x, y, txt, size, rotA, a = 1) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rotA); ctx.font = `900 ${size}px "Segoe Print", "Comic Sans MS", cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * .22; ctx.strokeStyle = paper(); ctx.strokeText(txt, 0, 0); ctx.fillStyle = ink(); ctx.fillText(txt, 0, 0); ctx.restore(); }
+  function word(ctx, x, y, txt, size, rotA, a = 1) { txt = tr(txt); ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rotA); ctx.font = `900 ${size}px "Segoe Print", "Comic Sans MS", cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * .22; ctx.strokeStyle = paper(); ctx.strokeText(txt, 0, 0); ctx.fillStyle = ink(); ctx.fillText(txt, 0, 0); ctx.restore(); }
   const flash = (ctx, W, H, t, t0) => { const u = (t - t0) / .12; if (u < 0 || u > 1) return; ctx.save(); ctx.globalAlpha = (1 - u) * .22; ctx.fillStyle = ink(); ctx.fillRect(0, 0, W, H); ctx.restore(); };
 
   /* ================= les scènes ================= */
@@ -1738,7 +1814,7 @@ const Perso = (() => {
   } };
   /* --- Tableau en perspective : « do your task » --- */
   SCENES.tableau = { dur: 14, draw(ctx, t, W, H) {
-    const C = cam(W, H, { zoom: kf(t, [[0, 1], [4, 1.06], [8, 1.06], [10, 1]]) }), txt = 'do your task';
+    const C = cam(W, H, { zoom: kf(t, [[0, 1], [4, 1.06], [8, 1.06], [10, 1]]) }), txt = tr('Fais tes devoirs');
     const bIn = E.back(cl((t - 2.4) * 2.2)), bOut = cl((t - 11.6) * 2);
     if (bIn > 0 && bOut < 1) {
       const bx = 40, bz = 120, yawB = -.42, w = 240, h = 130, top = 210;
@@ -2044,6 +2120,409 @@ const Perso = (() => {
     say(ctx, m.head, t, 8, 9.8, 'Ton voisin sympa !');
   } };
 
+  /* ================= nouvelles scènes (version 2.1) ================= */
+  const P2 = (C, p) => { const q = proj(C, p); return [q[0], q[1]]; };
+  // trait gribouillé en 3D (fill : rempli de la couleur du fond, pour cacher ce qui est derrière)
+  function line3(ctx, C, pts, w, seed, a = 1, fill) {
+    const q = pts.map(p => P2(C, p)), s = proj(C, pts[0])[2];
+    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ink(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (fill) { ctx.fillStyle = paper(); ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
+    scribLine(ctx, fill ? [...q, q[0]] : q, w * s, seed); ctx.restore();
+  }
+  // lame lumineuse (halo en plusieurs passes)
+  function glowLine(ctx, a, b, s, al = 1) {
+    ctx.save(); ctx.strokeStyle = ink(); ctx.lineCap = 'round';
+    for (const [w, o] of [[16, .1], [9, .22], [3.4, 1]]) { ctx.globalAlpha = al * o; ctx.lineWidth = w * s; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    ctx.restore();
+  }
+  const mirror = (ang, yaw) => Math.atan2(Math.sin(ang), Math.cos(ang) * Math.cos(yaw));
+  function cloud(ctx, x, y, r, a, seed) { if (a <= 0 || r <= 0) return; ctx.save(); ctx.globalAlpha = cl(a); ctx.fillStyle = paper(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.strokeStyle = ink(); scribCircle(ctx, x, y, r, 2.4, seed); ctx.restore(); }
+  function smoke(ctx, x, y, r, u, n, seed) { if (u < 0 || u > 1) return; for (let i = 0; i < n; i++) { const a = hash(seed + i) * TAU, d = r * (.25 + hash(seed + i * 3) * .8) * E.out(u); cloud(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * .7 - u * r * .5, r * (.3 + .3 * hash(seed + i * 5)) * (.7 + u * .6), (1 - u) * 1.3, seed + i * 7); } }
+  const zzz = (ctx, x, y, t, a = 1) => { for (let i = 0; i < 3; i++) { const u = (t * .6 + i / 3) % 1; word(ctx, x + u * 30 + i * 4, y - u * 60, i % 2 ? 'Z' : 'z', 14 + u * 12, -.2, a * Math.sin(u * Math.PI)); } };
+
+  /* --- Duel au sabre laser : allumage, échanges, saut vrillé, coup final qui coupe le titre --- */
+  SCENES.sabres = { dur: 12, draw(ctx, t, W, H) {
+    const STR = [[2.6, 1], [3.2, -1], [3.8, 1], [4.3, -1], [4.8, 1], [6.8, 1], [7.5, 2]];
+    const atk = t0 => { if (t < t0 - .3 || t > t0 + .35) return 0; if (t < t0) return -E.out((t - t0 + .3) / .3); if (t < t0 + .08) return lerp(-1, 1, (t - t0) / .08); return 1 - E.io((t - t0 - .08) / .27); };
+    let am = 0, ar = 0;
+    for (const [t0, w] of STR) { const v = atk(t0); if (w > 0) { if (Math.abs(v) > Math.abs(am)) am = v; } else if (Math.abs(v) > Math.abs(ar)) ar = v; }
+    const sh = sumSh(...STR.slice(0, 6).map(([t0], i) => shake(t, t0 + .06, .28, i === 5 ? 18 : 6)));
+    const C = cam(W, H, { x: kf(t, [[0, 0], [2.4, 0], [5.3, -30], [6.8, 10], [8, 0]]), zoom: kf(t, [[0, 1], [2.4, 1.08], [5.3, 1.14], [6.75, 1.3, 'in'], [7.2, 1.04, 'out'], [12, 1]]), shx: sh[0], shy: sh[1] });
+    const len = kf(t, [[1.9, 0], [2.25, 88, 'back'], [10, 88], [10.3, 0, 'in']]);
+    const bladeAng = (a, def) => lerp(a < 0 ? lerp(-1, -2.3, -a) : lerp(-1, .35, a), -1.55, a === 0 ? def : 0);
+    const fight = (a, def) => { const up = a < 0 ? -a : 0, hit = a > 0 ? a : 0; return pose({ ra1: 55 + up * 95 + hit * 40 + def * 30, ra2: -45 + hit * 45 - def * 30, rab: 15, la1: -25, la2: 40, lab: 30, ll1: 28, rl1: -24, rl2: 10, drop: 8 + hit * 8, lean: 6 + hit * 14 - up * 6, eyes: 'angry', mouth: a ? 'grin' : 'flat' }); };
+    // mon bonhomme
+    const jump = t > 5.4 && t < 6.3 ? Math.sin((t - 5.4) / .9 * Math.PI) * 95 : 0;
+    const mx = t < 1.6 ? kf(t, [[0, -W / 2 - 80], [1.6, -95, 'out']]) : kf(t, [[6.5, -95], [6.85, -25, 'out'], [10.4, -25], [12, -W / 2 - 140, 'in']]);
+    const myaw = t > 5.4 && t < 6.3 ? E.io((t - 5.4) / .9) * TAU : t > 10.4 ? Math.PI : 0;
+    let pm;
+    if (t < 1.6) pm = walk(t * 9, 32, { mouth: 'flat' });
+    else if (t > 10.4) pm = walk(t * 8);
+    else {
+      pm = fight(am, Math.abs(ar));
+      if (t < 2.3) pm = mixPose(P0, pm, E.out(cl((t - 1.6) / .5)));
+      if (jump > 0) pm = { ...pm, ll1: 60, ll2: -95, rl1: 45, rl2: -85, drop: 0 };
+      if (t > 8) pm = mixPose(pm, pose({ ra1: 40, ra2: -60, rab: 20, la1: -20, mouth: 'smile', eyes: 'happy' }), cl((t - 8) * 3));
+    }
+    shadow(ctx, C, mx, 0, jump);
+    const m = man(ctx, C, { x: mx, y: jump, z: 0, yaw: myaw, sc: 1.05, skin: skin(), seed: 3 }, pm);
+    // l'adversaire (bandeau)
+    const rx = t < 1.6 ? kf(t, [[0, W / 2 + 80], [1.6, 95, 'out']]) : kf(t, [[7.25, 95], [9.4, W / 2 + 160, 'in']]);
+    const ryaw = t > 7.2 ? 0 : Math.PI, cut = t > 6.86;
+    let pr;
+    if (t < 1.6) pr = walk(t * 9 + 1, 32, { eyes: 'angry', mouth: 'flat' });
+    else if (t < 6.86) { pr = fight(ar, Math.abs(am)); if (t < 2.3) pr = mixPose(P0, pr, E.out(cl((t - 1.6) / .5))); }
+    else if (t < 7.25) pr = pose({ la1: 150, ra1: 150, lab: 30, rab: 30, la2: 0, ra2: 0, eyes: 'big', mouth: 'o', lean: -12 });
+    else pr = run(t * 16, { la1: 160, ra1: 160, la2: 0, ra2: 0, eyes: 'big', mouth: 'o' });
+    shadow(ctx, C, rx, 0, 0);
+    const r = man(ctx, C, { x: rx, y: 0, z: 0, yaw: ryaw, sc: 1.05, skin: 'bandeau', seed: 17 }, pr);
+    // les lames
+    const angM = mirror(bladeAng(am, Math.abs(ar)), myaw), lenR = cut ? Math.min(len, 38) : len, angR = mirror(cut ? -1.9 : bladeAng(ar, Math.abs(am)), ryaw);
+    const tipM = [m.hand[0] + Math.cos(angM) * len * m.hand[2], m.hand[1] + Math.sin(angM) * len * m.hand[2]];
+    const tipR = [r.hand[0] + Math.cos(angR) * lenR * r.hand[2], r.hand[1] + Math.sin(angR) * lenR * r.hand[2]];
+    if (len > 0) { glowLine(ctx, m.hand, tipM, m.hand[2]); glowLine(ctx, r.hand, tipR, r.hand[2]); }
+    if (t > 1.9 && t < 2.7) word(ctx, (m.hand[0] + r.hand[0]) / 2, m.hand[1] - 70, 'vzzzm', 22, -.08, 1 - cl((t - 2.4) / .3));
+    // morceau de lame coupé qui tombe
+    if (cut && t < 9.2) { const u = t - 6.86, y = Math.max(4, 150 - 450 * u * u), rt = y <= 4 ? 0 : 9 * u, c = proj(C, [150 + Math.min(u, .57) * 50, y, 0]), L = 24 * c[2]; glowLine(ctx, [c[0] - Math.cos(rt) * L, c[1] - Math.sin(rt) * L], [c[0] + Math.cos(rt) * L, c[1] + Math.sin(rt) * L], c[2], 1 - cl((t - 8.6) / .6)); }
+    // étincelles aux chocs
+    STR.forEach(([t0, w], i) => { if (w === 2) return; const u = (t - t0 - .05) / .3; if (u < 0 || u > 1) return; const cx = (m.hand[0] + tipM[0] + r.hand[0] + tipR[0]) / 4, cy = (m.hand[1] + tipM[1] + r.hand[1] + tipR[1]) / 4; burst(ctx, cx, cy, i === 5 ? 16 : 9, 6 + u * 10, (18 + u * 46) * (i === 5 ? 1.6 : 1), 2.4, 700 + i * 20, 1 - u); });
+    flash(ctx, W, H, t, 6.86);
+    if (t > 6.86 && t < 7.5) word(ctx, W / 2, H * .5, 'SHING !', 56, -.12, 1 - cl((t - 7.2) / .3));
+    say(ctx, r.head, t, 7.4, 9, 'Au secours !');
+    // le titre coupé en deux… qui se recolle
+    if (t > 7.45 && t < 10.6) {
+      const a = Math.min(cl((t - 7.45) * 6), cl((10.6 - t) * 4)), d = kf(t, [[7.7, 0], [7.95, 26, 'out'], [9.3, 26], [9.7, 0, 'back']]);
+      const cx = W / 2, cy = H * .3, an = -.28, ux = Math.cos(an), uy = Math.sin(an), nx = -uy, ny = ux, L = 700;
+      for (const sg of [-1, 1]) {
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx - ux * L, cy - uy * L); ctx.lineTo(cx + ux * L, cy + uy * L); ctx.lineTo(cx + ux * L + nx * L * sg, cy + uy * L + ny * L * sg); ctx.lineTo(cx - ux * L + nx * L * sg, cy - uy * L + ny * L * sg); ctx.closePath(); ctx.clip();
+        word(ctx, cx + (nx + ux * .6) * d * sg, cy + (ny + uy * .6) * d * sg, 'Daily Task', 72, 0, a); ctx.restore();
+      }
+      if (t < 8.1) { const u = cl((t - 7.6) / .15); ctx.save(); ctx.globalAlpha = 1 - cl((t - 7.8) / .3); ctx.strokeStyle = ink(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - ux * 270, cy - uy * 270); ctx.lineTo(cx + ux * (-270 + 540 * u), cy + uy * (-270 + 540 * u)); ctx.stroke(); ctx.restore(); }
+      if (t > 9.6 && t < 10.3) word(ctx, cx + 170, cy - 46, 'clic !', 26, .2, 1 - cl((t - 10) / .3));
+    }
+  } };
+
+  /* --- Voiture : arrive en dérapage, demi-tour, fait rugir le moteur et repart en wheelie --- */
+  const CAR = [[-74, 14], [-77, 38], [6, 40], [20, 60], [27, 41], [72, 36], [78, 14]];
+  function carPt(st, lx, ly, lz) {
+    const cp = Math.cos(st.pitch || 0), sp = Math.sin(st.pitch || 0);
+    const X = -45 + (lx + 45) * cp - (ly - 14) * sp, Y = 14 + (lx + 45) * sp + (ly - 14) * cp + lz * (st.roll || 0);
+    const c = Math.cos(st.yaw), s = Math.sin(st.yaw);
+    return [st.x + X * c - lz * s, Y + (st.y || 0), st.z + X * s + lz * c];
+  }
+  function drawCar(ctx, C, st, wr, driver) {
+    const sides = [-30, 30].sort((a, b) => carPt(st, 0, 30, b)[2] - carPt(st, 0, 30, a)[2]), far = sides[0], near = sides[1];
+    const prof = z => CAR.map(([x, y]) => carPt(st, x, y, z));
+    const wheel = (wx, z) => { const pts = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; pts.push(carPt(st, wx + Math.cos(a) * 14, 14 + Math.sin(a) * 14, z)); } line3(ctx, C, pts, 3, 60 + wx, 1, true); line3(ctx, C, [carPt(st, wx, 14, z), carPt(st, wx + Math.cos(-wr) * 13, 14 + Math.sin(-wr) * 13, z)], 2, 61 + wx); };
+    wheel(-45, far); wheel(48, far);
+    line3(ctx, C, prof(far), 3, 50, 1, true);
+    for (const [x, y] of CAR) line3(ctx, C, [carPt(st, x, y, far), carPt(st, x, y, near)], 2.4, 70 + x);
+    driver();
+    line3(ctx, C, prof(near), 3, 51, 1, true);
+    line3(ctx, C, [carPt(st, -20, 30, near), carPt(st, 0, 30, near)], 2, 52);
+    wheel(-45, near); wheel(48, near);
+  }
+  SCENES.voiture = { dur: 10, draw(ctx, t, W, H) {
+    const st = tt => ({ x: kf(tt, [[0, -W / 2 - 300], [2.2, -90, 'lin'], [3.6, 70, 'out'], [6.6, 70], [8.4, -W / 2 - 520, 'in']]), z: kf(tt, [[0, 320], [2.2, 60, 'lin'], [3.6, 0, 'out'], [6.6, 0], [8.4, -40]]),
+      yaw: kf(tt, [[0, -.25], [2.2, -.25], [3.5, Math.PI + .22, 'out'], [4.1, Math.PI, 'io']]), pitch: kf(tt, [[6.55, 0], [6.75, .3, 'out'], [7.4, .22], [7.9, 0, 'io']]),
+      roll: tt > 2.2 && tt < 3.8 ? Math.sin((tt - 2.2) / 1.6 * Math.PI) * .22 : 0, y: tt > 5.4 && tt < 6.6 ? Math.abs(Math.sin(tt * 47)) * 2.2 : 0 });
+    const sh = sumSh(shake(t, 3.4, .4, 4), shake(t, 6.6, .5, 8), t > 5.6 && t < 6.6 ? [Math.sin(t * 70) * 1.5, 0] : [0, 0]);
+    const C = cam(W, H, { x: kf(t, [[0, -60], [3.6, 20], [6.6, 20], [8.4, -80]]), h: 120, zoom: kf(t, [[0, 1], [3.6, 1.12], [6.4, 1.12], [7, 1]]), shx: sh[0], shy: sh[1] });
+    const s = st(t), fade = 1 - cl((t - 8.6) / 1.2);
+    // traces de pneus et fumée
+    const marks = (a0, a1) => { if (t < a0) return; for (const lz of [-30, 30]) { const pts = []; for (let tt = a0; tt <= Math.min(t, a1); tt += .04) { const q = carPt(st(tt), -45, 0, lz); pts.push([q[0], 1, q[2]]); } if (pts.length > 1) line3(ctx, C, pts, 3, 80 + lz, .45 * fade); } };
+    marks(2.2, 3.7); marks(6.5, 7.6);
+    const smk = (a0, a1, n) => { for (let k = n - 1; k >= 0; k--) { const tt = t - k * .09; if (tt < a0 || tt > a1) continue; const q = st(tt), u = k / n; for (const lz of [-30, 30]) { const p = proj(C, carPt(q, -62, 8, lz)); cloud(ctx, p[0] + u * 20, p[1] - u * 34 * p[2], (8 + u * 26) * p[2], (1 - u) * .8, 500 + k * 3 + lz); } } };
+    smk(2.2, 3.9, 9); smk(5.6, 7.3, 9);
+    if (t > 6.6 && t < 8.4) { const p = proj(C, carPt(s, 0, 40, 0)); speed(ctx, p[0], p[1], -1, 0, 6, 110 * p[2], 2.4, 830, .55); }
+    let dh = null;
+    drawCar(ctx, C, s, s.x / 14, () => {
+      const b = carPt(s, -18, 0, 0), wave = t > 3.9 && t < 5.4;
+      const p = pose({ ll1: 85, ll2: 0, rl1: 80, rl2: 0, la1: 70, la2: 25, ra1: 70, ra2: 25, lean: -(s.pitch || 0) * 57 + (t > 6.6 && t < 7.5 ? -10 : 0), mouth: t > 5.5 && t < 7.5 ? 'grin' : 'big', eyes: t > 5.5 && t < 7.5 ? 'angry' : 'n',
+        ...(wave ? { rab: 120, ra1: 10, ra2: 0, rab2: 30 + Math.sin(t * 13) * 32 } : {}) });
+      dh = man(ctx, C, { x: b[0], y: b[1] - 22, z: b[2], yaw: s.yaw + kf(t, [[3.8, 0], [4.1, .8], [5.4, .8], [5.7, 0]]), sc: .85, skin: skin(), seed: 3 }, p);
+    });
+    if (dh) { say(ctx, dh.head, t, 4, 5.4, 'Vroum vroum !'); }
+    if (t > 5.7 && t < 6.7) word(ctx, proj(C, carPt(s, -80, 30, 0))[0] - 30, proj(C, carPt(s, -80, 30, 0))[1] - 60, 'VRRR !', 30 + Math.sin(t * 50) * 2, -.1, 1);
+  } };
+
+  /* --- Parachute : saut de l'avion, chute en vrille, ouverture, atterrissage --- */
+  function canopy(ctx, x, y, s, rot, flat, a) {
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.strokeStyle = ink(); ctx.fillStyle = paper(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const cw = 95 * s, ch = 52 * s * (1 - flat * .8), cy = -118 * s * (1 - flat * .7), dome = [];
+    for (let i = 0; i <= 18; i++) { const an = Math.PI + i / 18 * Math.PI; dome.push([Math.cos(an) * cw, cy + Math.sin(an) * ch]); }
+    for (let k = 4; k >= 0; k--) { const x0 = -cw + k * cw * .4; dome.push([x0 + cw * .2, cy + 9 * s], [x0, cy]); }
+    ctx.beginPath(); dome.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.fill(); scribLine(ctx, dome, 2.8 * s, 860);
+    for (const g of [-.5, .5]) { const pts = []; for (let i = 0; i <= 8; i++) { const an = Math.PI * (g < 0 ? 1 : 0) + (g < 0 ? 1 : -1) * i / 8 * Math.PI / 2; pts.push([Math.cos(an) * cw * Math.abs(g) * (g < 0 ? -1 : 1) * (g < 0 ? -1 : 1), cy + Math.sin(an) * -ch * (i / 8)]); } }
+    for (let k = 0; k <= 4; k++) scribLine(ctx, [[-cw + k * cw * .5, cy], [(k - 2) * 6 * s, 0]], 1.4 * s, 861 + k);
+    scribLine(ctx, [[-cw * .4, cy], [-cw * .25, cy - ch * .9]], 1.6 * s, 867); scribLine(ctx, [[cw * .4, cy], [cw * .25, cy - ch * .9]], 1.6 * s, 868);
+    ctx.restore();
+  }
+  SCENES.parachute = { dur: 11, draw(ctx, t, W, H) {
+    const sh = shake(t, 8.6, .35, 7), C = cam(W, H, { shx: sh[0], shy: sh[1] }), top = H - 60, jt = 1.4;
+    const plane = tt => kf(tt, [[0, -W / 2 - 220], [3.6, W / 2 + 260, 'lin']]);
+    if (t < 3.6) {   // l'avion
+      const p = proj(C, [plane(t), top - 20, 250]), s = p[2] * 1.1;
+      const pl = (pts, sd) => { ctx.save(); ctx.strokeStyle = ink(); ctx.fillStyle = paper(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const q = pts.map(([x, y]) => [p[0] + x * s, p[1] + y * s]); ctx.beginPath(); q.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.fill(); scribLine(ctx, q, 2.6 * s, sd); ctx.restore(); };
+      pl([[-10, -6], [-34, -34], [-20, -34], [14, -8]], 822);
+      pl([[-70, 0], [40, 0], [58, -6], [40, -14], [-60, -12], [-74, -30], [-82, -30], [-74, -6], [-70, 0]], 820);
+      pl([[-10, -4], [-32, 24], [-18, 24], [14, -4]], 821);
+      const pr = Math.abs(Math.cos(t * 40)) * 12; pl([[60, -6 - pr], [60, -6 + pr]], 823);
+      speed(ctx, p[0] - 80 * s, p[1] - 6 * s, 1, 0, 4, 40 * s, 1.6, 824, .4);
+    }
+    if (t < jt) return;
+    const x0 = plane(jt), xT = W * .12, landed = t > 8.6;
+    const mx = kf(t, [[jt, x0], [4.2, lerp(x0, xT, .5), 'out'], [8.6, xT, 'io']]);
+    const my = t < 4.3 ? kf(t, [[jt, top - 40], [jt + .35, top - 15, 'out'], [4.3, 330, 'in']]) : kf(t, [[4.3, 330], [4.6, 350, 'out'], [8.6, 0, 'lin']]);
+    const spin = t < 3.4 ? (t - jt) * 420 : kf(t, [[3.4, 840], [3.8, 810, 'out'], [4.2, 810], [4.55, 720, 'out']]);
+    const open = kf(t, [[4.2, 0], [4.5, 1.18, 'out'], [4.85, 1, 'io']]);
+    const yaw = kf(t, [[4.6, 0], [5.2, -Math.PI / 2]]), sway = landed ? 0 : t > 4.4 ? Math.sin(t * 2.1) * .12 : 0;
+    let p;
+    if (t < 3.4) p = pose({ la1: 120 + Math.sin(t * 17) * 50, ra1: 60 - Math.sin(t * 15) * 50, la2: 40, ra2: 40, ll1: 30 + Math.sin(t * 13) * 30, rl1: -20, rl2: 40, mouth: 'big', eyes: 'happy' });
+    else if (t < 4.3) p = pose({ la1: 50, ra1: 50, lab: 80, rab: 80, la2: 30, ra2: 30, llb: 25, rlb: 25, ll2: -50, rl2: -50, mouth: 'big' });
+    else if (!landed) p = pose({ la1: 175, ra1: 175, lab: 22, rab: 22, la2: 0, ra2: 0, ll1: Math.sin(t * 2.4) * 18, rl1: Math.sin(t * 2.4 + 1) * 18, tilt: sway * 40, mouth: 'smile' });
+    else p = pose({ drop: kf(t, [[8.6, 24], [8.9, 0, 'out']]), la1: t > 9.1 ? 160 : 40, ra1: t > 9.1 ? 20 : 40, lab: 30, rab: 20, mouth: 'big', eyes: t > 9.1 ? 'happy' : 'n' });
+    const a = 1 - cl((t - 10.3) / .7);
+    if (t < 4.3) { const q = proj(C, [mx, my + 60, 0]); speed(ctx, q[0], q[1], 0, 1, 6, 90 * q[2], 2, 831, .45); }
+    shadow(ctx, C, mx, 0, my);
+    const m = man(ctx, C, { x: mx, y: my, z: 0, yaw, sc: 1, spin, alpha: a, sy: landed && t < 8.8 ? .85 : 1, skin: skin(), seed: 5 }, p);
+    if (t > 4.2) { const coll = cl((t - 8.7) / .7), hx = (m.hand[0] + m.handL[0]) / 2, hy = Math.min(m.hand[1], m.handL[1]); canopy(ctx, hx + coll * 60 * m.s, hy + coll * 40 * m.s, m.s * Math.max(.05, open), sway + coll * 1.3, coll, a * (1 - cl((t - 9.6) / .6))); }
+    if (t > 8.6 && t < 9.5) dust(ctx, C, mx, 0, t, 8.6, 8, 1.2);
+    say(ctx, m.head, t, 1.9, 3.2, 'Youhouuu !');
+    say(ctx, m.head, t, 9.2, 10.4, "Pile à l'heure !");
+  } };
+
+  /* --- Le devoir qui s'enfuit : il prend des jambes, course-poursuite en profondeur, plongeon --- */
+  function sheet(ctx, x, y, s, o) {
+    ctx.save(); ctx.globalAlpha = o.a ?? 1; ctx.translate(x, y); ctx.rotate(o.ang || 0); ctx.scale(s, s);
+    ctx.strokeStyle = ink(); ctx.fillStyle = paper(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (o.alive) { const k = Math.sin(o.ph); scribLine(ctx, [[-8, 22], [-8 + k * 9, 34], [-10 + k * 12, 44]], 2.6, 841); scribLine(ctx, [[8, 22], [8 - k * 9, 34], [10 - k * 12, 44]], 2.6, 842); scribLine(ctx, [[-18, 2], [-30, -6 + k * 10]], 2.4, 843); scribLine(ctx, [[18, 2], [30, -6 - k * 10]], 2.4, 844); }
+    ctx.fillRect(-18, -24, 36, 46); scribLine(ctx, [[-18, -24], [10, -24], [18, -16], [18, 22], [-18, 22], [-18, -24]], 2.6, 845); scribLine(ctx, [[10, -24], [10, -16], [18, -16]], 1.8, 846);
+    for (let i = 0; i < 4; i++) scribLine(ctx, [[-12, -3 + i * 7], [i === 3 ? 2 : 12, -3 + i * 7]], 1.4, 847 + i);
+    if (o.alive) { ctx.fillStyle = ink(); for (const ex of [-6, 6]) { ctx.beginPath(); ctx.arc(ex, -14, 2.3, 0, TAU); ctx.fill(); } ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -8, 2.2, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+  }
+  SCENES.devoir = { dur: 11, draw(ctx, t, W, H) {
+    const pp = tt => tt < 2.4 ? [0, 0] : [kf(tt, [[2.4, 0], [3.5, W / 2 - 90], [4.5, W * .22], [5.5, -W * .3], [6.5, -W * .06], [7.4, W * .14]]), kf(tt, [[2.4, 0], [3.5, 60], [4.5, 520], [5.5, 460], [6.5, 140], [7.4, 0]])];
+    const sh = shake(t, 7.45, .35, 10), C = cam(W, H, { x: kf(t, [[0, -40], [3.5, 60], [5.5, -60], [7.4, 40], [11, 30]]), zoom: kf(t, [[0, 1], [7, 1], [7.4, 1.12, 'out'], [9, 1.12], [11, 1]]), shx: sh[0], shy: sh[1] });
+    const caught = t > 7.42, alive = t > 1.9, fade = 1 - cl((t - 10.3) / .7);
+    const [px, pz] = pp(Math.min(t, 7.42)), hop = alive && !caught ? Math.abs(Math.sin(t * 15)) * 12 : 0;
+    let mx, mz = 0, my = 0, myaw = 0, mp, spin = 0;
+    if (t < 1.7) { mx = kf(t, [[0, -W / 2 - 80], [1.7, -110, 'out']]); mp = mixPose(P0, walk(t * 8), 1 - E.out(t / 1.7) * .9); }
+    else if (t < 2.5) { mx = -110; const sp = t > 1.95; mp = pose({ eyes: sp ? 'big' : 'n', mouth: sp ? 'o' : 'smile', lean: sp ? -10 : 0, la1: 40, la2: 30, ra1: sp ? 40 : 15 }); }
+    else if (t < 7) { const [ax, az] = pp(t - .75), [bx, bz] = pp(t - .7), u = E.io(cl((t - 2.5) / .7)); mx = lerp(-110, ax, u); mz = lerp(0, az, u); myaw = Math.atan2(bz - az, bx - ax); mp = run(t * 15, { mouth: 'o' }); }
+    else if (t < 8.7) {
+      const [ax, az] = pp(6.25), [bx, bz] = pp(7.42), L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, u = cl((t - 7) / .42);
+      mx = lerp(ax, bx - dx * 80, E.out(u)); mz = lerp(az, bz - dz * 80, E.out(u)); myaw = Math.atan2(dz, dx); my = u < 1 ? Math.sin(u * Math.PI) * 45 : 0;
+      spin = kf(t, [[7, 0], [7.42, 88, 'out'], [8.3, 88], [8.7, 0, 'io']]);
+      mp = pose({ la1: 175, ra1: 175, la2: 0, ra2: 0, ll1: -10, rl1: 10, eyes: t > 7.42 && t < 8.3 ? 'x' : 'angry', mouth: 'o' });
+    } else { const [bx, bz] = pp(7.42); mx = bx - 80; mz = bz; myaw = kf(t, [[8.7, 0], [9.1, -Math.PI / 2, 'back']]); mp = pose({ ra1: 170, rab: 25, ra2: 0, la1: 30, lab: 25, mouth: 'big', eyes: 'happy', drop: kf(t, [[8.7, 10], [9, 0]]) }); }
+    const ps = proj(C, [px, 30 + hop, pz]), paperFirst = !caught && pz > mz;
+    const drawPaper = hold => sheet(ctx, hold ? hold[0] : ps[0], hold ? hold[1] - 20 * hold[2] : ps[1], (hold ? hold[2] : ps[2]) * 1.1, { alive, ph: t * (caught ? 22 : 15), ang: caught ? Math.sin(t * 9) * .3 : Math.sin(t * 15) * .15, a: fade });
+    if (paperFirst) { shadow(ctx, C, px, pz, hop, .6); drawPaper(); }
+    shadow(ctx, C, mx, mz, my);
+    const m = man(ctx, C, { x: mx, y: my, z: mz, yaw: myaw, sc: 1.05, spin, alpha: fade, skin: skin(), seed: 3 }, mp);
+    if (caught) drawPaper(m.hand); else if (!paperFirst) { shadow(ctx, C, px, pz, hop, .6); drawPaper(); }
+    if (t > 1.9 && t < 2.6) word(ctx, ps[0], ps[1] - 50 * ps[2], '!', 34, 0, 1 - cl((t - 2.4) / .2));
+    if (t > 2.6 && t < 4) bubble(ctx, ps[0], ps[1] - 40 * ps[2], tr('Attrape-moi si tu peux !'), Math.min(1, (t - 2.6) * 5, (4 - t) * 5));
+    if (t > 7.42 && t < 7.9) dust(ctx, C, mx + 40, mz, t, 7.42, 8, 1.3);
+    say(ctx, m.head, t, 8.9, 10.3, 'Attrapé !', true);
+  } };
+
+  /* --- Ninja : nuage de fumée, salto arrière, shuriken planté dans le bord de l'écran, disparition --- */
+  function shuri(ctx, x, y, r, rot, a = 1) {
+    if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = ink(); ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const an = rot + i / 8 * TAU, rr = i % 2 ? r * .3 : r; i ? ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : ctx.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.fillStyle = paper(); ctx.beginPath(); ctx.arc(x, y, r * .14, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  SCENES.ninja = { dur: 8, draw(ctx, t, W, H) {
+    const sh = shake(t, 3.05, .3, 7), C = cam(W, H, { zoom: kf(t, [[0, 1.05], [2.4, 1.12], [3, 1], [8, 1]]), shx: sh[0], shy: sh[1], x: kf(t, [[0, -60], [2.5, -40], [3.1, 30], [8, 30]]) });
+    const nx = -W * .18, vis = t > .25 && t < 4.4;
+    const jump = t > 1 && t < 1.85 ? Math.sin((t - 1) / .85 * Math.PI) * 120 : 0, spin = kf(t, [[1, 0], [1.85, -360, 'io']]);
+    const yaw = kf(t, [[3.5, 0], [3.8, -Math.PI / 2 + .4, 'out']]);
+    const GUARD = pose({ drop: 18, ll1: 40, ll2: -60, rl1: -30, rl2: 40, la1: 70, la2: 60, ra1: 30, ra2: 90, lean: 10, eyes: 'angry', mouth: 'flat' });
+    let p = GUARD;
+    if (jump > 0) p = pose({ ll1: 80, ll2: -120, rl1: 70, rl2: -110, la1: 100, ra1: 100, la2: 60, ra2: 60, eyes: 'angry', mouth: 'flat' });
+    else if (t > 2.2 && t < 3.5) { const th = kf(t, [[2.2, 30], [2.55, -80, 'out'], [2.7, 110, 'in'], [3.5, 95]]); p = pose({ ...GUARD, ra1: th, ra2: t < 2.6 ? 40 : 0, lean: t > 2.6 ? 22 : 0 }); }
+    else if (t >= 3.5) p = pose({ la1: 80, la2: 95, ra1: 80, ra2: 95, lab: -12, rab: -12, eyes: 'angry', mouth: 'grin', drop: 2 });
+    if (vis) { shadow(ctx, C, nx, 0, jump); }
+    const m = vis ? man(ctx, C, { x: nx, y: jump, z: 0, yaw, sc: 1.05, spin, skin: 'bandeau', seed: 23 }, p) : null;
+    if (t > 1.85 && t < 2.5) dust(ctx, C, nx, 0, t, 1.85, 6, 1);
+    const g = proj(C, [nx, 60, 0]);
+    smoke(ctx, g[0], g[1], 70 * g[2], t / .9, 9, 1000);
+    smoke(ctx, g[0], g[1], 75 * g[2], (t - 4.25) / .9, 10, 1100);
+    if (m) say(ctx, m.head, t, 3.6, 4.2, '…');
+    if (t > 2.62) {   // le shuriken
+      const u = cl((t - 2.62) / .42), stuck = t > 3.04, a = proj(C, [nx + 40, 120, 0]), b = [W - 22, H * .42];
+      const x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u) - Math.sin(u * Math.PI) * 30;
+      const rot = stuck ? .4 + Math.sin((t - 3.04) * 45) * .35 * Math.exp(-(t - 3.04) * 3) : t * 28;
+      if (!stuck) speed(ctx, x, y, b[0] - a[0], b[1] - a[1], 4, 60, 2, 860, .5);
+      shuri(ctx, x, y, 15, rot, 1 - cl((t - 7.3) / .6));
+      if (stuck && t < 3.4) burst(ctx, W - 24, H * .42, 7, 6, 26, 2, 870, 1 - (t - 3.04) / .36);
+      if (stuck && t < 3.8) word(ctx, W - 80, H * .42 - 46, 'TCHAK !', 30, -.15, 1 - cl((t - 3.5) / .3));
+    }
+  } };
+
+  /* --- Panne de réveil : il dort sur son bureau, un réveil géant tombe, panique --- */
+  function alarm(ctx, x, y, s, ring, t) {
+    const jx = ring ? Math.sin(t * 90) * 3 * s : 0, tilt = ring ? Math.sin(t * 70) * .12 : 0, by = -40;
+    ctx.save(); ctx.translate(x + jx, y); ctx.rotate(tilt); ctx.scale(s, s); ctx.strokeStyle = ink(); ctx.fillStyle = paper(); ctx.lineCap = 'round';
+    scribLine(ctx, [[-14, -10], [-22, 0]], 3.2, 880); scribLine(ctx, [[14, -10], [22, 0]], 3.2, 881);
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(sg * 21, by - 28, 11, 0, TAU); ctx.fill(); scribCircle(ctx, sg * 21, by - 28, 11, 2.6, 882 + sg); }
+    const hm = ring ? Math.sin(t * 80) * 14 : 0; scribLine(ctx, [[0, by - 30], [hm, by - 44]], 2.4, 885);
+    ctx.beginPath(); ctx.arc(0, by, 32, 0, TAU); ctx.fill(); scribCircle(ctx, 0, by, 32, 3, 886); scribCircle(ctx, 0, by, 26, 1.4, 887);
+    for (let i = 0; i < 12; i++) { const an = i / 12 * TAU; scribLine(ctx, [[Math.cos(an) * 22, by + Math.sin(an) * 22], [Math.cos(an) * 25, by + Math.sin(an) * 25]], 1.6, 888 + i); }
+    scribLine(ctx, [[0, by], [0, by - 18]], 2.6, 900); scribLine(ctx, [[0, by], [12, by + 4]], 2.6, 901);
+    if (ring) for (const sg of [-1, 1]) for (let k = 1; k <= 3; k++) { const rr = 38 + k * 10 + (t * 60 % 10); ctx.globalAlpha = .6 / k; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, by, rr, sg > 0 ? -.6 : Math.PI - .6, sg > 0 ? .6 : Math.PI + .6); ctx.stroke(); }
+    ctx.restore();
+  }
+  SCENES.reveil = { dur: 11, draw(ctx, t, W, H) {
+    const sh = sumSh(shake(t, 2.9, .4, 10), t > 3 && t < 8.4 ? [Math.sin(t * 83) * 1.6, Math.cos(t * 71) * 1.2] : [0, 0]);
+    const C = cam(W, H, { x: kf(t, [[0, -20], [3, -20], [6, 30], [11, 0]]), zoom: kf(t, [[0, 1.1], [2.8, 1.1], [3.2, 1, 'out']]), shx: sh[0], shy: sh[1] });
+    const fade = 1 - cl((t - 10.2) / .8);
+    // bureau et chaise
+    const dk = (pts, sd) => line3(ctx, C, pts, 3, sd, fade);
+    dk([[-40, 62, -10], [110, 62, -10], [110, 62, 40], [-40, 62, 40], [-40, 62, -10]], 950);
+    for (const [x, z] of [[-34, -6], [104, -6], [-34, 36], [104, 36]]) dk([[x, 62, z], [x, 0, z]], 951 + x + z);
+    dk([[-110, 30, -5], [-70, 30, -5], [-70, 30, 30], [-110, 30, 30], [-110, 30, -5]], 960); dk([[-110, 30, 12], [-112, 78, 12]], 961); dk([[-108, 0, 0], [-108, 30, 0]], 962); dk([[-72, 0, 25], [-72, 30, 25]], 963);
+    // le réveil
+    const cy = kf(t, [[2.3, H], [2.9, 62, 'in']]), csq = kf(t, [[2.9, .7], [3.1, 1.1, 'out'], [3.3, 1]]), ring = t > 3 && t < 8.4;
+    if (t > 2.3) { const c = proj(C, [60, cy, 15]); ctx.save(); ctx.globalAlpha = fade; ctx.translate(c[0], c[1]); ctx.scale(2 - csq, csq); ctx.translate(-c[0], -c[1]); alarm(ctx, c[0], c[1], c[2] * 1.15, ring, t); ctx.restore(); }
+    if (t > 2.9 && t < 3.6) dust(ctx, C, 60, 15, t, 2.9, 6, .9);
+    if (t > 3 && t < 4.4) word(ctx, W / 2 + 40, H * .3, 'DRIIIING !', 46 + Math.sin(t * 40) * 3, Math.sin(t * 30) * .06, 1 - cl((t - 4.1) / .3));
+    // le bonhomme
+    let x = -70, y = -28, z = 10, yaw = 0, p;
+    if (t < 3.15) { const br = Math.sin(t * 2.4) * 2; p = pose({ ll1: 85, ll2: -85, rl1: 80, rl2: -80, lean: 62 + br, la1: 100, la2: 50, ra1: 95, ra2: 55, eyes: 'happy', mouth: 'flat', drop: br }); }
+    else if (t < 4.05) { y = kf(t, [[3.15, -28], [3.55, 160, 'out'], [3.95, 0, 'in']]); x = kf(t, [[3.15, -70], [3.95, -30]]); yaw = kf(t, [[3.15, 0], [3.5, -Math.PI / 2]]); p = pose({ la1: 165, ra1: 165, lab: 40, rab: 40, la2: 0, ra2: 0, llb: 25, rlb: 25, ll2: -40, rl2: -40, eyes: 'big', mouth: 'o' }); }
+    else {
+      const P = tt => [kf(tt, [[4.05, -30], [4.9, W * .3], [5.8, -W * .3], [6.7, W * .25], [7.6, -W * .2], [8.4, W * .08], [10.4, -W / 2 - 160, 'in']]), kf(tt, [[4.05, 10], [4.9, 120], [5.8, 300], [6.7, 160], [7.6, 40], [8.4, 100], [10.4, 0]])];
+      [x, z] = P(t); const [bx, bz] = P(t + .05); yaw = Math.atan2(bz - z, bx - x); y = 0;
+      p = run(t * 17, { la1: 165 + Math.sin(t * 20) * 15, ra1: 165 - Math.sin(t * 20) * 15, la2: 0, ra2: 0, lab: 25, rab: 25, eyes: 'big', mouth: 'o' });
+      if (t < 4.2) p = mixPose(pose({ drop: 20 }), p, (t - 4.05) / .15);
+    }
+    if (z > 40) { /* derrière le bureau : déjà dessiné, rien à faire */ }
+    shadow(ctx, C, x, z, Math.max(0, y));
+    const m = man(ctx, C, { x, y, z, yaw, sc: 1.05, alpha: fade, sy: t > 3.95 && t < 4.1 ? .8 : 1, skin: skin(), seed: 3 }, p);
+    if (t < 3) zzz(ctx, m.head[0] + 10, m.head[1] - 20, t, fade);
+    if (t > 4.1 && t < 10) for (let i = 0; i < 2; i++) { const u = (t * 2.5 + i * .5) % 1; ctx.save(); ctx.globalAlpha = (1 - u) * .7; ctx.strokeStyle = ink(); scribLine(ctx, [[m.head[0] + (i ? 16 : -16) * (1 + u), m.head[1] - 10 + u * 10], [m.head[0] + (i ? 22 : -22) * (1 + u), m.head[1] - 2 + u * 14]], 2, 970 + i); ctx.restore(); }
+    say(ctx, m.head, t, 3.3, 4, 'AAAH !', true);
+    say(ctx, m.head, t, 5.2, 7.4, 'Je suis en retard !!');
+  } };
+
+  /* --- Fin d'une session Focus : il soulève un haltère « 25 » --- */
+  SCENES.focus = { dur: 6.2, draw(ctx, t, W, H) {
+    const sh = shake(t, 4.95, .35, 9), C = cam(W, H, { base: 0, zoom: 1.05, shx: sh[0], shy: sh[1] }), x = W / 2 - 160;
+    const y = kf(t, [[0, -220], [.45, 0, 'out'], [5.4, 0], [6.2, -240, 'in']]);
+    const GRAB = pose({ drop: 30, ll1: 55, ll2: -85, rl1: 55, rl2: -85, llb: 20, rlb: 20, lean: 22, la1: 25, ra1: 25, lab: 32, rab: 32, la2: 0, ra2: 0, eyes: 'angry', mouth: 'flat' });
+    const RACK = pose({ drop: 8, la1: 40, la2: 115, ra1: 40, ra2: 115, lab: 48, rab: 48, eyes: 'angry', mouth: 'grin' });
+    const OVER = pose({ la1: 180, ra1: 180, la2: 0, ra2: 0, lab: 30, rab: 30, mouth: 'big', eyes: 'happy' });
+    let p;
+    if (t < .6) p = P0; else if (t < 1.2) p = mixPose(P0, GRAB, E.io((t - .6) / .6)); else if (t < 2) p = mixPose(GRAB, RACK, E.back(cl((t - 1.4) / .6))); else if (t < 2.6) p = mixPose(RACK, OVER, E.out(cl((t - 2.1) / .4))); else if (t < 4.6) p = { ...OVER, tilt: Math.sin(t * 5) * 4 }; else p = mixPose(OVER, pose({ la1: 160, ra1: 20, lab: 30, mouth: 'big', eyes: 'happy' }), cl((t - 4.6) * 4));
+    if (t > 1.2 && t < 2.6) p = { ...p, tilt: Math.sin(t * 43) * 2 };
+    const m = man(ctx, C, { x, y, z: 0, yaw: -Math.PI / 2, sc: 1.15, skin: skin(), seed: 7 }, p);
+    // la barre et les disques
+    const n = (typeof S === 'function' && S().focus && S().focus.travail) || 25, s = m.s;
+    let a = [m.handL[0], m.handL[1]], b = [m.hand[0], m.hand[1]];
+    if (t < .6) { const g = proj(C, [x, 22, 30]); a = [g[0] - 50 * s, g[1]]; b = [g[0] + 50 * s, g[1]]; }
+    if (t > 4.6) { const g = proj(C, [x, 22, 30]), u = cl((t - 4.6) / .35), bo = t > 4.95 ? Math.abs(Math.sin((t - 4.95) * 12)) * 12 * Math.exp(-(t - 4.95) * 5) : 0; const my = (a[1] + b[1]) / 2; a = [a[0], lerp(my, g[1], E.in(u)) - bo]; b = [b[0], lerp(my, g[1], E.in(u)) - bo]; }
+    if (t > .45 && t < 5.8) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, ext = 38 * s;
+      ctx.save(); ctx.globalAlpha = 1 - cl((t - 5.4) / .4); ctx.strokeStyle = ink(); ctx.fillStyle = paper(); ctx.lineCap = 'round';
+      scribLine(ctx, [[a[0] - ux * ext, a[1] - uy * ext], [b[0] + ux * ext, b[1] + uy * ext]], 4 * s, 990);
+      for (const [px, py] of [[a[0] - ux * 28 * s, a[1] - uy * 28 * s], [b[0] + ux * 28 * s, b[1] + uy * 28 * s]]) { ctx.beginPath(); ctx.ellipse(px, py, 9 * s, 26 * s, 0, 0, TAU); ctx.fill(); scribLine(ctx, [[px - 9 * s, py - 24 * s], [px + 9 * s, py - 24 * s], [px + 9 * s, py + 24 * s], [px - 9 * s, py + 24 * s], [px - 9 * s, py - 24 * s]], 2.6 * s, 991); ctx.fillStyle = ink(); ctx.font = `800 ${10 * s}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.save(); ctx.translate(px, py); ctx.rotate(-Math.PI / 2); ctx.fillText(String(n), 0, 0); ctx.restore(); ctx.fillStyle = paper(); }
+      ctx.restore();
+    }
+    if (t > 4.95 && t < 5.6) dust(ctx, C, x, 30, t, 4.95, 7, 1.1);
+    if (t > 2.6 && t < 4.6) for (let i = 0; i < 4; i++) { const an = t * 2 + i / 4 * TAU; ctx.save(); ctx.strokeStyle = ink(); ctx.globalAlpha = .7; star(ctx, m.head[0] + Math.cos(an) * 70 * s, m.head[1] - 30 * s + Math.sin(an) * 22 * s, 7 * s, 995 + i); ctx.restore(); }
+    say(ctx, m.head, t, 2.7, 4.6, 'Session terminée !', true);
+  } };
+
+  /* --- Série de 7 jours : il danse autour d'un feu de camp --- */
+  function campfire(ctx, C, x, z, t, a = 1) {
+    const b = proj(C, [x, 0, z]), s = b[2];
+    ctx.save(); ctx.globalAlpha = a * .1; ctx.fillStyle = ink(); ctx.beginPath(); ctx.ellipse(b[0], b[1] - 20 * s, 110 * s * (1 + Math.sin(t * 11) * .04), 70 * s, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = a; ctx.strokeStyle = ink(); ctx.fillStyle = paper(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    scribLine(ctx, [[b[0] - 32 * s, b[1] + 2 * s], [b[0] + 32 * s, b[1] - 9 * s]], 5 * s, 890); scribLine(ctx, [[b[0] - 32 * s, b[1] - 9 * s], [b[0] + 32 * s, b[1] + 2 * s]], 5 * s, 891);
+    for (let i = 0; i < 3; i++) {
+      const fx = b[0] + (i - 1) * 13 * s, h = (40 + (i === 1 ? 18 : 0) + Math.sin(t * 9 + i * 2) * 8) * s, w = (12 - Math.abs(i - 1) * 2) * s, sw = Math.sin(t * 7 + i) * 5 * s;
+      const pts = [[fx - w, b[1] - 6 * s], [fx - w * .7 + sw * .3, b[1] - h * .45], [fx + sw, b[1] - h], [fx + w * .7 + sw * .3, b[1] - h * .45], [fx + w, b[1] - 6 * s]];
+      ctx.beginPath(); pts.forEach((p, j) => j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.fill(); scribLine(ctx, pts, 2.6 * s, 893 + i);
+    }
+    for (let i = 0; i < 7; i++) { const u = (t * .7 + hash(i + 40)) % 1, px = b[0] + (hash(i + 41) - .5) * 40 * s + Math.sin(t * 3 + i) * 8 * s, py = b[1] - (40 + u * 130) * s; ctx.globalAlpha = a * (1 - u); ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 5 * s); ctx.stroke(); }
+    ctx.restore();
+  }
+  SCENES.serie = { dur: 9, draw(ctx, t, W, H) {
+    const C = cam(W, H, { x: kf(t, [[0, -20], [9, 20]]), zoom: 1.04 }), fz = 200, R = 165, fade = 1 - cl((t - 8.3) / .7);
+    const th = t < 1.2 ? -1.2 : Math.min(t - 1.2, 6.4) * 1.15 - 1.2;
+    let x = Math.sin(th) * R, z = fz - Math.cos(th) * R, yaw = th, p, y = 0;
+    if (t < 1.2) { x = kf(t, [[0, -W / 2 - 80], [1.2, Math.sin(-1.2) * R, 'out']]); z = kf(t, [[0, 0], [1.2, fz - Math.cos(-1.2) * R]]); yaw = 0; p = walk(t * 9); }
+    else if (t < 7.6) { y = Math.abs(Math.sin(t * 7)) * 16; p = walk(t * 7, 40, { la1: 160 + Math.sin(t * 7) * 20, ra1: 60 - Math.sin(t * 7) * 50, ra2: 60, la2: 0, lab: 30, mouth: 'big', eyes: 'happy', lean: -4 }); }
+    else { yaw = lerp(th, -Math.PI / 2 + TAU * Math.round((th + Math.PI / 2) / TAU), E.io(cl((t - 7.6) / .4))); p = pose({ rab: 120, ra1: 10, ra2: 0, rab2: 30 + Math.sin(t * 13) * 32, mouth: 'big' }); }
+    const fire = () => campfire(ctx, C, 0, fz, t, fade * cl(t * 2));
+    if (z < fz) fire();
+    shadow(ctx, C, x, z, y);
+    const m = man(ctx, C, { x, y, z, yaw, sc: 1.05, alpha: fade, skin: skin(), seed: 3 }, p);
+    if (z >= fz) fire();
+    const n = (typeof Progress !== 'undefined' && Progress.serie()) || 7, pop = E.back(cl((t - 1.4) / .5));
+    if (t > 1.4 && t < 8.2) word(ctx, W / 2, H * .24, tr('Série de {n} jours !', { n }), 50 * pop, Math.sin(t * 2) * .04, Math.min(1, (8.2 - t) * 3));
+    say(ctx, m.head, t, 7.7, 8.6, 'On continue !');
+  } };
+
+  /* --- Tous les devoirs cochés : feu d'artifice, puis sieste dans un hamac --- */
+  SCENES.toutfait = { dur: 10, draw(ctx, t, W, H) {
+    const C = cam(W, H, { x: kf(t, [[0, 0], [3.4, 0], [5, 130, 'io'], [10, 140]]), zoom: kf(t, [[0, 1], [3.4, 1], [5, 1.12], [10, 1.16]]) }), fade = 1 - cl((t - 9.3) / .7);
+    [[.15, -.25, .78], [.7, .2, .7], [1.25, -.05, .86], [1.8, .32, .76], [2.3, -.35, .68]].forEach(([t0, fx, fy], i) => {
+      const u = (t - t0) / .7, X = W / 2 + fx * W, Y1 = H * (1 - fy); if (u < 0) return;
+      if (u < 1) { const y = lerp(H, Y1, E.out(u)); ctx.save(); ctx.strokeStyle = ink(); ctx.lineWidth = 2.5; ctx.globalAlpha = .8; ctx.beginPath(); ctx.moveTo(X, y); ctx.lineTo(X + Math.sin(u * 20) * 2, y + 26); ctx.stroke(); ctx.restore(); return; }
+      const v = (t - t0 - .7) / 1.3; if (v > 1) return;
+      burst(ctx, X, Y1 + v * v * 30, 14, 8 + v * 40, 30 + v * 70, 2.4, 950 + i * 30, 1 - v);
+      ctx.save(); ctx.fillStyle = ink(); ctx.globalAlpha = (1 - v) * .9; for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + i, d = 40 + v * 80; ctx.beginPath(); ctx.arc(X + Math.cos(a) * d, Y1 + Math.sin(a) * d + v * v * 60, 2.4, 0, TAU); ctx.fill(); } ctx.restore();
+    });
+    // palmiers et hamac
+    const tz = 130, ta = 190, tb = 430, sway = Math.sin(t * 1.6) * 12, ha = cl((t - 3) * 2) * fade;
+    for (const [tx, sd] of [[ta, 1], [tb, -1]]) {
+      line3(ctx, C, [[tx, 0, tz], [tx + 6 * sd, 70, tz], [tx + 4 * sd, 140, tz], [tx - 6 * sd, 205, tz]], 4, 1200 + tx, ha);
+      for (let k = 0; k < 5; k++) { const a = -Math.PI * .9 + k / 4 * Math.PI * .8, top = [tx - 6 * sd, 205, tz]; line3(ctx, C, [top, [top[0] + Math.cos(a) * 45, 222, tz + Math.sin(a) * 18], [top[0] + Math.cos(a) * 82, 192, tz + Math.sin(a) * 34]], 2.6, 1210 + tx + k, ha); }
+    }
+    const ham = off => { const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push([lerp(ta + 6, tb - 6, u), 98 - Math.sin(u * Math.PI) * (52 + off) , tz + Math.sin(u * Math.PI) * sway]); } return pts; };
+    line3(ctx, C, ham(0), 2.6, 1230, ha); line3(ctx, C, ham(10), 2.6, 1231, ha);
+    // le bonhomme
+    const mid = (ta + tb) / 2;
+    let x = 0, z = 60, y = 0, yaw = -Math.PI / 2, spin = 0, p;
+    if (t < 3.4) { const wv = Math.sin(t * 9), hop = [[.85], [1.95]].some(([a]) => t > a && t < a + .4) ? 1 : 0; y = hop ? Math.sin(((t - .85) % 1.1) / .4 * Math.PI) * 30 : 0; p = pose({ la1: 165 + wv * 10, ra1: 165 - wv * 10, lab: 35, rab: 35, la2: 0, ra2: 0, mouth: 'big', eyes: 'happy' }); }
+    else if (t < 4.6) { const u = E.io((t - 3.4) / 1.2); x = lerp(0, mid, u); z = lerp(60, tz, u); yaw = Math.atan2(tz - 60, mid); p = walk(t * 9); }
+    else { x = mid; z = tz + sway; const u = cl((t - 4.6) / .5); y = lerp(0, 46, E.out(u)) + (u < 1 ? Math.sin(u * Math.PI) * 50 : 0); yaw = 0; spin = lerp(0, -90, E.io(u)); p = pose({ la1: 170, la2: -150, ra1: 170, ra2: -150, lab: 30, rab: 30, ll1: 0, rl1: 12, rl2: 0, mouth: 'smile', eyes: t > 7.5 ? 'happy' : 'n' }); }
+    shadow(ctx, C, x, z, y);
+    const m = man(ctx, C, { x, y, z, yaw, sc: 1.02, spin, alpha: fade, skin: skin(), seed: 9 }, p);
+    say(ctx, m.head, t, .6, 3.2, 'Tout est fait !', true);
+    say(ctx, m.head, t, 5.3, 7, 'Repos bien mérité…');
+    if (t > 7.3) zzz(ctx, m.head[0] + 10, m.head[1] - 20, t, fade);
+  } };
+
+  /* --- Devoir en retard : un petit nuage d'orage le suit et lui pleut dessus --- */
+  SCENES.retard = { dur: 9, draw(ctx, t, W, H) {
+    const sh = shake(t, 4.4, .4, 6), C = cam(W, H, { x: kf(t, [[0, -30], [9, 30]]), shx: sh[0], shy: sh[1] });
+    const X = tt => tt < 6.8 ? kf(tt, [[0, -W / 2 - 90], [3, -W * .08, 'out']]) : kf(tt, [[6.8, -W * .08], [9, W / 2 + 140, 'in']]);
+    const x = X(t), cx = X(t - .35), zap = t > 4.4 && t < 4.75;
+    let p;
+    if (t < 3) p = walk(t * 5, 18, { mouth: 'frown', lean: 12, drop: 2, la1: -5, ra1: 5 });
+    else if (t < 6.8) p = pose({ mouth: zap ? 'o' : t > 5.2 ? 'flat' : 'frown', eyes: zap ? 'x' : t > 5.2 ? 'angry' : 'n', lean: t > 5.2 ? 0 : 10, drop: zap ? 10 : 0, la1: zap ? 140 : t > 5.2 ? 50 : -5, la2: t > 5.2 && !zap ? 100 : 0, lab: zap ? 50 : 10, ra1: zap ? 140 : 5, rab: zap ? 50 : 10, tilt: zap ? Math.sin(t * 90) * 6 : 0 });
+    else p = run(t * 15, { mouth: 'grin', eyes: 'angry' });
+    shadow(ctx, C, x, 0, 0);
+    const m = man(ctx, C, { x, y: zap ? 14 : 0, z: 0, yaw: t < 3 || t > 6.8 ? 0 : -Math.PI / 2 + .3, sc: 1.05, skin: skin(), seed: 3 }, p);
+    // pluie puis nuage
+    const c = proj(C, [cx, 235, 0]), s = c[2], g = proj(C, [cx, 0, 0])[1];
+    ctx.save(); ctx.strokeStyle = ink(); ctx.lineCap = 'round'; ctx.lineWidth = 2 * s;
+    for (let i = 0; i < 14; i++) { const u = (t * 2.4 + hash(i + 5)) % 1, rx = c[0] + (hash(i) - .5) * 100 * s, y0 = c[1] + 10 * s + u * (g - c[1]); ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(rx - u * 4, y0); ctx.lineTo(rx - u * 4 - 3 * s, y0 + 12 * s); ctx.stroke(); }
+    ctx.restore();
+    if (zap) { const pts = [[c[0] + 20 * s, c[1] + 10 * s]]; for (let i = 1; i <= 5; i++) pts.push([c[0] + 20 * s + (i % 2 ? 16 : -10) * s, c[1] + 10 * s + (m.head[1] - c[1]) * i / 5]); ctx.save(); ctx.strokeStyle = ink(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; scribLine(ctx, pts, 4 * s, 1300); ctx.restore(); }
+    flash(ctx, W, H, t, 4.4);
+    for (const [dx, dy, r] of [[-38, 6, 24], [-12, -10, 30], [18, -6, 28], [40, 8, 22], [0, 12, 26]]) cloud(ctx, c[0] + dx * s, c[1] + dy * s, r * s, 1, 1310 + dx);
+    say(ctx, m.head, t, 1.4, 3.6, 'Un devoir est en retard…');
+    say(ctx, m.head, t, 5.3, 6.8, "Allez, je m'y mets !");
+  } };
+
   /* ---- lecture ---- */
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function play(name, force) {
@@ -2061,7 +2540,15 @@ const Perso = (() => {
     if (fixed) { boil = fixed.b; SCENES[fixed.name].draw(fctx, fixed.t, innerWidth, innerHeight); return; }
     boil = Math.floor(now * 10);
     const el = now - clock0;
-    if (el > nextAt) { nextAt = el + ANIM_INTERVAL; if (!document.body.classList.contains('focus-on')) { play(CYCLE[cyc % CYCLE.length]); cyc++; } }
+    if (el > nextAt) {
+      nextAt = el + ANIM_INTERVAL;
+      if (!document.body.classList.contains('focus-on')) {
+        // un devoir en retard : le nuage d'orage revient une fois sur deux, jusqu'à ce qu'il soit coché
+        const auj = new Date(), k = auj.getFullYear() + '-' + String(auj.getMonth() + 1).padStart(2, '0') + '-' + String(auj.getDate()).padStart(2, '0');
+        const late = D.devoirs && D.devoirs.some(d => !d.fait && d.pour && d.pour < k);
+        if (late && !retardVu) { play('retard'); retardVu = true; } else { play(CYCLE[cyc % CYCLE.length]); cyc++; retardVu = false; }
+      }
+    }
     if (!scene) { if (queue.length) play(queue.shift(), true); return; }
     const t = now - scene.t0, sc = SCENES[scene.name];
     if (t > sc.dur) { scene = null; return; }
@@ -2227,7 +2714,7 @@ const Motion = (() => {
     if (!el || !el.animate) return null;
     const dur = (o.dur ?? D.m) * (calme() ? .5 : 1), delay = calme() ? 0 : (o.delay || 0);
     if (calme()) frames = frames.map(f => ({ opacity: f.opacity ?? 1, offset: f.offset }));
-    return el.animate(frames, { duration: dur, delay, easing: o.ease || EASE.out, fill: o.fill || 'both' });
+    return el.animate(frames, { duration: dur, delay, easing: o.ease || EASE.out, fill: o.fill || 'backwards' });
   }
   const up = (d = 18) => `translateY(${d * k()}px)`;
   /* --- chorégraphie d'arrivée --- */
@@ -2298,7 +2785,7 @@ const Motion = (() => {
       if (io && !old.size && r.top > innerHeight) io.observe(el);
     });
   }
-  function out(el, done) { const a = go(el, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(24px) scale(.97)', opacity: 0 }], { dur: D.s, ease: EASE.io }); if (a) a.onfinish = done; else done(); }
+  function out(el, done) { const a = go(el, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(24px) scale(.97)', opacity: 0 }], { dur: D.s, ease: EASE.io, fill: 'forwards' }); if (a) a.onfinish = done; else done(); }
   /* --- micro-interactions --- */
   // halo des lignes
   document.addEventListener('pointermove', e => {
@@ -2331,7 +2818,7 @@ const Motion = (() => {
     go(card, [{ transform: `translate(${dx}px,${dy}px) scale(.82)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { dur: D.l, ease: EASE.spring });
     [...card.children].forEach((c, i) => i < 12 && go(c, [{ transform: up(10), opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: 80 + i * 35 }));
   }
-  function modalOut(card, done) { const a = go(card, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.94) translateY(8px)', opacity: 0 }], { dur: D.s, ease: EASE.io }); if (a) a.onfinish = done; else done(); }
+  function modalOut(card, done) { const a = go(card, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.94) translateY(8px)', opacity: 0 }], { dur: D.s, ease: EASE.io, fill: 'forwards' }); if (a) a.onfinish = done; else done(); }
   /* --- changement de thème : cercle qui s'ouvre depuis le clic --- */
   function themeSwitch(fn) {
     if (!document.startViewTransition || calme()) { fn(); return; }
@@ -2711,6 +3198,8 @@ const Progress = (() => {
     st().xp = Math.max(0, st().xp + xp); if (champ) jour()[champ] = Math.max(0, (jour()[champ] || 0) + n);
     st().record = Math.max(st().record || 0, serie());
     ui();
+    const sr = serie(), auj = ymd(new Date());
+    if (sr >= 7 && sr % 7 === 0 && st().fete !== auj) { st().fete = auj; setTimeout(() => Perso.play('serie', true), 1400); }
     if (niveau() > avant) { toast(tr('Niveau {n} ! ⭐', { n: niveau() }), false); Perso.play('victoire', true); }
     const nv = SKINS.filter(debloque); if (nv.length > skinsAvant) setTimeout(() => toast(tr('Nouvelle tenue débloquée : {t} 🎉', { t: tr(nv[nv.length - 1][1]) }), false), 1600);
   }
@@ -2754,27 +3243,91 @@ const Sons = (() => {
     ['Alarme (brutale)', 'brutal', (t, o) => { for (let i = 0; i < 8; i++) note(i % 2 ? 1046 : 880, t + i * .2, .17, { type: 'square', vol: .22, a: .002, out: o }); }],
   ];
   function play(i, vol = 1) { try { const c = ctx(); if (c.state === 'suspended') c.resume(); const o = bus(Math.max(0, Math.min(1, vol))); LISTE[i][2](c.currentTime + .03, o); } catch (e) {} }
-  function tic(vol) { try { note(1900, ctx().currentTime, .03, { vol: .025 * vol, type: 'square' }); } catch (e) {} }
+  // tic-tac : un « tic » et un « tac » de bois, un par seconde
+  let pair = false;
+  function tic(vol) {
+    try {
+      const c = ctx(); if (c.state === 'suspended') c.resume();
+      if (c.state !== 'running') return false;
+      pair = !pair; const t = c.currentTime + .005, f = pair ? 2400 : 1800;
+      note(f, t, .045, { type: 'triangle', vol: .11 * vol, a: .002 }); note(f / 2, t, .03, { vol: .05 * vol, a: .002 });
+      return true;
+    } catch (e) { return false; }
+  }
+  // Les navigateurs bloquent le son tant qu'on n'a pas cliqué : au premier geste, on réveille l'audio.
+  const wake = () => { try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {} };
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
   return { LISTE, play, tic };
 })();
+
+/* ================= compteur +/− (un seul composant pour tous les réglages chiffrés) ================= */
+// Stepper(conteneur, { min, max, get, set, label }) : gros boutons, maintien appuyé qui accélère,
+// valeur qui roule, boutons grisés aux bornes, flèches du clavier sur la valeur.
+function Stepper(el, o) {
+  const label = o.label || el.dataset.label || '';
+  el.innerHTML = `<button type="button" class="st-b" data-d="-1" aria-label="${tr('Moins')}${label ? ' : ' + label : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>`
+    + `<span class="st-v" role="spinbutton" tabindex="0" aria-label="${label}" aria-valuemin="${o.min}" aria-valuemax="${o.max}"><i></i></span>`
+    + `<button type="button" class="st-b" data-d="1" aria-label="${tr('Plus')}${label ? ' : ' + label : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>`;
+  const v = el.querySelector('.st-v'), [bm, bp] = el.querySelectorAll('.st-b');
+  let cur = o.get(), timer = null;
+  function show(n, dir) {
+    v.setAttribute('aria-valuenow', n); bm.disabled = n <= o.min; bp.disabled = n >= o.max;
+    // on ne garde que le chiffre affiché : ceux qui étaient encore en train de partir disparaissent tout de suite
+    const kids = [...v.children]; kids.slice(0, -1).forEach(k => k.remove()); const old = kids[kids.length - 1];
+    old.getAnimations().forEach(a => a.cancel());
+    if (!dir || Motion.calme()) { old.textContent = n; return; }
+    const nu = document.createElement('i'); nu.textContent = n; v.appendChild(nu);
+    old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-dir * 70}%)`, opacity: 0 }], { duration: 180, easing: Motion.EASE.io, fill: 'forwards' }).onfinish = () => old.remove();
+    nu.animate([{ transform: `translateY(${dir * 70}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: Motion.EASE.out });
+  }
+  function change(d) {
+    const n = Math.max(o.min, Math.min(o.max, cur + d));
+    if (n === cur) { Motion.go(el, [{ transform: 'translateX(0)' }, { transform: `translateX(${d > 0 ? 3 : -3}px)` }, { transform: 'translateX(0)' }], { dur: 160, fill: 'none' }); stop(); return; }
+    const dir = Math.sign(n - cur); cur = n; show(n, dir); o.set(n);
+  }
+  function stop() { clearTimeout(timer); timer = null; el.classList.remove('hold'); }
+  function hold(d) {   // maintien : 1re répétition après 380 ms, puis de plus en plus vite
+    let k = 0; const go = () => { change(d); k++; timer = setTimeout(go, Math.max(35, 140 - k * 12)); };
+    timer = setTimeout(() => { el.classList.add('hold'); go(); }, 380);
+  }
+  for (const b of [bm, bp]) {
+    const d = +b.dataset.d;
+    b.addEventListener('pointerdown', e => { if (e.button > 0 || b.disabled) return; b.setPointerCapture(e.pointerId); change(d); hold(d); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('click', e => { if (e.detail === 0) change(d); });   // clavier (Entrée / Espace)
+  }
+  v.addEventListener('keydown', e => {
+    const m = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
+    if (m) { e.preventDefault(); change(m); } else if (e.key === 'Home') { e.preventDefault(); change(o.min - cur); } else if (e.key === 'End') { e.preventDefault(); change(o.max - cur); }
+  });
+  show(cur, 0);
+  return { update() { const n = o.get(); if (n !== cur) { const dir = Math.sign(n - cur); cur = n; show(n, dir); } else show(n, 0); } };
+}
 
 /* ================= page Focus ================= */
 const Focus = (() => {
   const KEY = 'dailytask-focus';
-  const cfg = () => { const s = S(); s.focus = Object.assign({ travail: 25, pause: 5, longue: 15, cycles: 4, auto: true, son: 0, volume: .7, tic: false, zen: false }, s.focus || {}); return s.focus; };
+  // Toujours le MÊME objet S().focus : avant, chaque appel en créait un nouveau, si bien que
+  // « cfg().tic = !cfg().tic » écrivait dans un objet aussitôt remplacé (tic-tac, zen et enchaînement jamais activables).
+  const DEF = { travail: 25, pause: 5, longue: 15, cycles: 4, auto: true, son: 0, volume: .7, tic: false, zen: false };
+  const BORNES = { travail: [1, 240], pause: [1, 60], longue: [1, 90], cycles: [1, 12] };
+  const cfg = () => { const s = S(); if (!s.focus || typeof s.focus !== 'object') s.focus = {}; for (const k in DEF) if (s.focus[k] === undefined) s.focus[k] = DEF[k]; return s.focus; };
+  let zenSort = false;   // « Quitter le zen » : vaut jusqu'à la prochaine session
+  const zenOn = () => visible && cfg().zen && st.run && st.phase === 'travail' && !zenSort;
+  const zen = () => document.body.classList.toggle('zen', zenOn());
   let st = JSON.parse(localStorage.getItem(KEY) || 'null') || { phase: 'travail', run: false, fin: 0, reste: 0, cycle: 1, devoir: '' };
   const keep = () => localStorage.setItem(KEY, JSON.stringify(st));
   const dur = p => (p === 'travail' ? cfg().travail : p === 'pause' ? cfg().pause : cfg().longue) * 60000;
   const left = () => st.run ? Math.max(0, st.fin - Date.now()) : (st.reste || dur(st.phase));
   const PRESETS = [['Pomodoro', 25, 5, 15], ['Long', 50, 10, 20], ['Deep work', 90, 15, 30], ['Sprint', 15, 3, 10]];
   const LABEL = { travail: 'Concentration', pause: 'Petite pause', longue: 'Grande pause' };
-  let visible = false, lastS = -1, lastMinute = Date.now();
+  let visible = false, lastS = -1, lastMinute = Date.now(), STEP = [];
   function show(on) {
     Motion.view(() => {
       visible = on; document.body.classList.toggle('focus-on', on); $('#focus').hidden = !on;
       $('#bFocus').classList.toggle('on', on); $('#bFocus').setAttribute('aria-pressed', String(on));
       if (on) { build(); scrollTo(0, 0); }
-      document.body.classList.toggle('zen', on && cfg().zen && st.run);
+      zen();
     }, on ? 1 : -1);
   }
   function build() {
@@ -2782,7 +3335,7 @@ const Focus = (() => {
     $('#fModes').innerHTML = PRESETS.map(p => `<button data-p="${p[0]}" class="${c.travail === p[1] && c.pause === p[2] ? 'on' : ''}">${tr(p[0])} <small style="opacity:.7">${p[1]}/${p[2]}</small></button>`).join('');
     const opts = D.devoirs.filter(d => !d.fait && d.titre.trim());
     $('#fTask').innerHTML = `<option value="">${tr('— sans devoir précis —')}</option>` + opts.map(d => `<option value="${d.id}" ${st.devoir === d.id ? 'selected' : ''}>${esc(d.titre)}</option>`).join('');
-    ['travail', 'pause', 'longue', 'cycles'].forEach(k => { $('#f_' + k).value = c[k]; });
+    STEP.forEach(x => x.update());
     $('#f_auto').setAttribute('aria-checked', String(c.auto)); $('#f_tic').setAttribute('aria-checked', String(c.tic)); $('#f_zen').setAttribute('aria-checked', String(c.zen));
     $('#f_vol').value = Math.round(c.volume * 100);
     $('#fSons').innerHTML = Sons.LISTE.map((s, i) => `<div class="son${c.son === i ? ' on' : ''}" data-son="${i}"><button class="pl" data-play="${i}" aria-label="${tr('Écouter')} ${tr(s[0])}">▶</button>${tr(s[0])}<small>${s[1] === 'brutal' ? '⚠️ ' + tr('brutale') : tr('douce')}</small></div>`).join('');
@@ -2807,27 +3360,27 @@ const Focus = (() => {
     $('#fRing').style.strokeDashoffset = String(C * (1 - p)); $('#fGlow').style.strokeDashoffset = String(C * (1 - p));
     $('#fStart').textContent = st.run ? tr('Pause') : l < dur(st.phase) ? tr('Reprendre') : tr('Démarrer');
     if (st.run) document.title = txt + ' · ' + tr(LABEL[st.phase]); else if (document.title !== 'Daily Task') document.title = 'Daily Task';
-    if (st.run && cfg().tic && visible) Sons.tic(cfg().volume);
+    if (st.run && st.phase === 'travail' && cfg().tic) Sons.tic(cfg().volume);
   }
   function toggle() {
     if (st.run) { st.reste = left(); st.run = false; }
-    else { st.fin = Date.now() + left(); st.run = true; st.devoir = $('#fTask').value; lastMinute = Date.now(); }
-    keep(); paint(true); document.body.classList.toggle('zen', visible && cfg().zen && st.run);
+    else { st.fin = Date.now() + left(); st.run = true; st.devoir = $('#fTask').value; lastMinute = Date.now(); zenSort = false; }
+    keep(); paint(true); zen();
     Motion.go($('#fStart'), [{ transform: 'scale(.9)' }, { transform: 'scale(1)' }], { ease: Motion.EASE.spring, fill: 'none' });
   }
-  function reset() { st.run = false; st.reste = 0; keep(); paint(true); }
+  function reset() { st.run = false; st.reste = 0; keep(); paint(true); zen(); }
   function next(fini) {
     const was = st.phase;
     if (fini && was === 'travail') {
       Sons.play(cfg().son, cfg().volume);
       Notif.send('⏱ ' + tr('Session terminée !'), tr('Bravo, {m} min de concentration. Place à la pause.', { m: cfg().travail }));
-      Perso.play('yes', true);
+      Perso.play('focus', true);
     } else if (fini) { Sons.play(cfg().son, cfg().volume); Notif.send('⏱ ' + tr('Fin de la pause'), tr("C'est reparti ?")); }
     if (was === 'travail') { st.phase = st.cycle >= cfg().cycles ? 'longue' : 'pause'; }
     else { st.phase = 'travail'; st.cycle = was === 'longue' ? 1 : st.cycle + 1; }
     st.reste = 0; st.run = fini && cfg().auto; if (st.run) st.fin = Date.now() + dur(st.phase);
     keep(); paint(true); if (visible) stats();
-    document.body.classList.toggle('zen', visible && cfg().zen && st.run);
+    zen();
   }
   function tick() {
     if (st.run) {
@@ -2871,12 +3424,22 @@ const Focus = (() => {
     $('#fStart').onclick = toggle; $('#fReset').onclick = reset; $('#fSkip').onclick = () => next(false);
     $('#fTask').onchange = e => { st.devoir = e.target.value; keep(); };
     $('#fModes').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = PRESETS.find(x => x[0] === b.dataset.p); Object.assign(cfg(), { travail: p[1], pause: p[2], longue: p[3] }); save(); if (!st.run) { st.reste = 0; keep(); } build(); };
-    ['travail', 'pause', 'longue', 'cycles'].forEach(k => $('#f_' + k).onchange = e => { cfg()[k] = Math.max(1, Math.min(240, +e.target.value || 1)); save(); if (!st.run) { st.reste = 0; keep(); } build(); });
-    [['f_auto', 'auto'], ['f_tic', 'tic'], ['f_zen', 'zen']].forEach(([id, k]) => $('#' + id).onclick = () => { cfg()[k] = !cfg()[k]; save(); build(); document.body.classList.toggle('zen', visible && cfg().zen && st.run); });
+    STEP = ['travail', 'pause', 'longue', 'cycles'].map(k => Stepper($('#st_' + k), { min: BORNES[k][0], max: BORNES[k][1], get: () => cfg()[k],
+      set: v => { cfg()[k] = v; save(); if (!st.run) { st.reste = 0; keep(); } paint(true);
+        const c = cfg(); $('#fModes').querySelectorAll('[data-p]').forEach(b => { const p = PRESETS.find(x => x[0] === b.dataset.p); b.classList.toggle('on', c.travail === p[1] && c.pause === p[2]); }); } }));
+    [['f_auto', 'auto'], ['f_tic', 'tic'], ['f_zen', 'zen']].forEach(([id, k]) => $('#' + id).onclick = ev => {
+      if (k === 'zen' && ev && ev.detail > 0) $('#' + id).blur();   // à la souris : on rend la main au zen tout de suite
+      const c = cfg(); c[k] = !c[k]; save(); $('#' + id).setAttribute('aria-checked', String(c[k]));
+      if (k === 'tic' && c.tic) Sons.tic(c.volume);   // petit aperçu, et débloque l'audio grâce au clic
+      if (k === 'zen') zenSort = false;
+      zen();
+    });
+    $('#zenExit').onclick = () => { zenSort = true; zen(); };
     $('#f_vol').oninput = e => { cfg().volume = +e.target.value / 100; save(); };
     $('#fSons').onclick = e => { const p = e.target.closest('[data-play]'); if (p) { Sons.play(+p.dataset.play, cfg().volume); return; } const s = e.target.closest('[data-son]'); if (s) { cfg().son = +s.dataset.son; save(); build(); Sons.play(cfg().son, cfg().volume); } };
     document.addEventListener('keydown', e => {
-      if (!visible || e.target.matches('input, select, textarea')) return;
+      if (!visible || (e.target.matches && e.target.matches('input, select, textarea'))) return;
+      if (e.key === 'Escape' && document.body.classList.contains('zen')) { zenSort = true; zen(); return; }
       if (e.code === 'Space') { e.preventDefault(); toggle(); }
       if (e.key.toLowerCase() === 'r') reset();
       if (e.key.toLowerCase() === 'f' && document.documentElement.requestFullscreen) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
@@ -2891,7 +3454,9 @@ const Focus = (() => {
 
 /* ================= nouveautés après une mise à jour ================= */
 const NOUVEAUTES = [
-  ['🎬', 'Animations en 3D', 'Le bonhomme bouge en vrai relief : super-héros, baleine, homme-araignée… une animation par minute.'],
+  ['⚔️', '10 nouvelles animations', 'Sabres laser, voiture, parachute, ninja, réveil, le devoir qui s’enfuit… et des surprises quand tu coches tout, finis un Focus ou tiens une série. Une animation toutes les 3 min 30.'],
+  ['⏱', 'Focus amélioré', 'Gros boutons + et −, tic-tac et mode zen réparés.'],
+  ['🎬', 'Animations en 3D', 'Le bonhomme bouge en vrai relief : super-héros, baleine, homme-araignée…'],
   ['🔔', 'Rappels', 'Une cloche sur chaque devoir : choisis les jours dans le calendrier et plusieurs heures par jour. Notifications sur ton PC, même appli fermée.'],
   ['⏱', 'Page Focus', 'Minuteur Pomodoro, 10 sonneries, statistiques et le bonhomme qui bosse avec toi.'],
   ['⚡', 'Ajout rapide', 'Écris « maths ex 4 pour jeudi à 18h » : la date et le rappel se règlent tout seuls.'],
@@ -2961,6 +3526,7 @@ function v2Start() {
   $('#majAuto').onclick = () => { S().majAuto = S().majAuto === false; save(); applySettings(); };
   $('#nvVoir').onclick = () => { openDrawer(false); setTimeout(() => quoiDeNeuf(true), 300); };
   $('#veilleRow').hidden = PLATEFORME !== 'windows';
+  $('#discordBtn').href = DISCORD_INVITE;
   notifUi();
   setTimeout(quoiDeNeuf, S().splash ? 4300 : 600);
 }

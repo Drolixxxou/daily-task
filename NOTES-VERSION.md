@@ -1,18 +1,14 @@
-## ✨ Daily Task 2.0
+## ✨ Daily Task 2.1
 
-**Dernière installation manuelle :** à partir de cette version, Daily Task se met à jour tout seul.
-
-### Installer
-- **Windows** : télécharge `Daily-Task-Setup.exe` et double-clique dessus (tes devoirs sont gardés).
-- **Mac** : télécharge `Daily-Task.dmg`, ouvre-le et glisse Daily Task dans Applications. La première fois : clic droit → Ouvrir.
-- **iPhone / Android** : https://drolixxxou.github.io/daily-task/ (se met à jour tout seul).
+Si tu as déjà la 2.0, **rien à faire** : l'appli se met à jour toute seule.
 
 ### Nouveautés
-- 🎬 **Animations en 3D** : super-héros, bateau et baleine, homme-araignée, et toutes les anciennes refaites. Une animation par minute.
-- 💫 **Interface animée** : arrivée en cascade, horloge qui roule, transitions fluides, effets au survol. Intensité réglable (Sobre / Normal / Max).
-- 🔔 **Rappels** : calendrier semaine par semaine, plusieurs heures par jour, notifications Windows et Mac même appli fermée, récap du soir.
-- ⏱ **Page Focus** : minuteur, 10 sonneries, statistiques, mode zen.
-- ⚡ **Ajout rapide** en langage naturel, ✂️ **découpage** des gros devoirs, 📊 **charge de la semaine**.
-- 🔥 **Séries, niveaux et tenues** pour le bonhomme.
-- 👥 **Classe partagée** (avec un compte) et 📷 **photo du devoir**.
-- 🔄 **Mises à jour automatiques** sans réinstaller.
+- ⚔️ **10 nouvelles animations** : duel au sabre laser, voiture en dérapage, parachute, le devoir qui s'enfuit, ninja, panne de réveil.
+- 🎉 **Animations surprises** : feu d'artifice et hamac quand tout est coché, haltère à la fin d'une session Focus, feu de camp pour une série de 7 jours, nuage d'orage tant qu'un devoir est en retard.
+- ⏲ Une animation toutes les **3 min 30** (au lieu d'une par minute).
+- 🌍 Les textes des animations suivent la langue choisie.
+- ⏱ **Focus** : gros boutons + et − (maintiens appuyé pour aller vite), **tic-tac** et **mode zen** réparés.
+- 💬 Bouton **Rejoindre le Discord** tout en bas des réglages.
+
+### Installer (première fois)
+- **Windows** : `Daily-Task-Setup.exe` · **Mac** : `Daily-Task.dmg` (clic droit → Ouvrir la première fois) · **iPhone / Android** : https://drolixxxou.github.io/daily-task/

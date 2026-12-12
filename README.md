@@ -48,7 +48,9 @@ Un bonhomme gribouillé vit dans la fenêtre (seulement si les animations sont a
 Depuis la version 2.0 il est en **3D** (caméra, perspective, poids, inertie) tout en gardant son style gribouillé :
 
 - « **Yes, good !** » et une danse de victoire quand tu coches
-- **une animation par minute**, à tour de rôle : coucou, super-héros, tableau « **do your task** », bateau et baleine, dinosaure 🦖, homme-araignée
+- **une animation toutes les 3 min 30**, à tour de rôle : coucou, super-héros, duel au sabre laser, tableau, voiture en dérapage, bateau et baleine, parachute, le devoir qui s'enfuit, dinosaure 🦖, ninja, homme-araignée, panne de réveil
+- des surprises : feu d'artifice et hamac quand tout est coché, haltère à la fin d'une session Focus, feu de camp pour une série de 7 jours, nuage d'orage tant qu'un devoir est en retard
+- les textes des animations suivent la langue choisie
 - intensité réglable (Sobre / Normal / Max) et respect du réglage « réduire les animations » du système
 
 <p align="center">
