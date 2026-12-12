@@ -47,7 +47,7 @@ jobs:
           $p = Start-Process .\Daily-Task-Setup.exe -ArgumentList '/test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { Fail "installation en échec (code $($p.ExitCode))" }
           $app = "$env:LOCALAPPDATA\DailyTask\app"
-          foreach ($f in 'index.html', 'server.ps1', 'lancer.vbs', 'daily-task.ico') { if (-not (Test-Path "$app\$f")) { Fail "fichier manquant : $f" } }
+          foreach ($f in 'index.html', 'server.ps1', 'lancer.vbs', 'veille.ps1', 'veille.vbs', 'toast.ps1', 'icone.png', 'daily-task.ico') { if (-not (Test-Path "$app\$f")) { Fail "fichier manquant : $f" } }
           if ((Get-FileHash "$app\index.html").Hash -ne (Get-FileHash fichiers/app/index.html).Hash) { Fail "index.html différent" }
           if ((Get-FileHash "$app\lancer.vbs").Hash -ne (Get-FileHash fichiers/app/lancer.vbs).Hash) { Fail "lancer.vbs différent" }
           $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Daily Task.lnk'
@@ -162,6 +162,7 @@ jobs:
     if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -174,7 +175,9 @@ jobs:
         run: |
           ls -l dist
           if [ "$GITHUB_REF_NAME" = "main" ]; then
-            TAG=v1.0; TITRE="Daily Task 1.0"; EXTRA="--latest"
+            # Le numéro de version vient de APP_VERSION dans fichiers/app/index.html
+            VERSION=$(grep -oP "APP_VERSION = '\\K[0-9.]+" fichiers/app/index.html)
+            TAG="v$VERSION"; TITRE="Daily Task $VERSION"; EXTRA="--latest"
             FICHIERS=$(ls dist/Daily-Task-Setup.exe dist/Daily-Task.dmg 2>/dev/null || true)
             # La release existe déjà : on remplace seulement les fichiers fabriqués cette fois
             # (si GitHub n'a pas eu de Mac disponible, l'ancien .dmg reste en place).
@@ -183,8 +186,7 @@ jobs:
               echo "Fichiers mis à jour : $FICHIERS"
               exit 0
             fi
-            NOTES="**Windows** : télécharge Daily-Task-Setup.exe et double-clique dessus.
-          **Mac** : télécharge Daily-Task.dmg, ouvre-le et glisse Daily Task dans Applications."
+            NOTES="$(cat NOTES-VERSION.md)"
           else
             TAG=essai-installeurs; TITRE="Installateurs (essai)"; EXTRA="--prerelease"
             FICHIERS=$(ls dist/*)

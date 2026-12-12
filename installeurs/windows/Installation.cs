@@ -386,6 +386,14 @@ namespace DailyTaskSetup
                     string f = Path.Combine(d, "Daily Task.lnk");
                     if (File.Exists(f)) File.Delete(f);
                 }
+                // rappels en arrière-plan : on enlève le lancement au démarrage de Windows et l'identité des notifications
+                try
+                {
+                    string rappels = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Daily Task rappels.lnk");
+                    if (File.Exists(rappels)) File.Delete(rappels);
+                    Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\AppUserModelId\DailyTask.Rappels", false);
+                }
+                catch { }
             }));
             etapes.Add(new Etape("Je range l'appli…", "Suppression de l'application", delegate
             {

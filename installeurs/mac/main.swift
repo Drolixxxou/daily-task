@@ -3,6 +3,37 @@
 import Cocoa
 import WebKit
 import Network
+import UserNotifications
+import CryptoKit
+
+let siteMaj = "https://drolixxxou.github.io/daily-task/"
+let supportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Daily Task", isDirectory: true)
+let pageMaj = supportDir.appendingPathComponent("index.html")
+
+// version écrite dans la page : const APP_VERSION = '2.0.0'
+func versionOf(_ d: Data) -> [Int] {
+    let s = String(decoding: d.prefix(400_000), as: UTF8.self)
+    guard let r = s.range(of: "APP_VERSION = '") else { return [0] }
+    let rest = s[r.upperBound...]
+    guard let e = rest.firstIndex(of: "'") else { return [0] }
+    return rest[..<e].split(separator: ".").map { Int($0) ?? 0 }
+}
+func plusRecente(_ a: [Int], _ b: [Int]) -> Bool {
+    for i in 0..<max(a.count, b.count) { let x = i < a.count ? a[i] : 0, y = i < b.count ? b[i] : 0; if x != y { return x > y } }
+    return false
+}
+func hex(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+
+// notifications natives : programmées dans le système, elles arrivent même si l'appli est fermée
+func notifier(_ titre: String, _ texte: String, id: String = UUID().uuidString, quand: Date? = nil) {
+    let c = UNMutableNotificationContent()
+    c.title = titre; c.body = texte; c.sound = .default
+    var trig: UNNotificationTrigger? = nil
+    if let q = quand {
+        trig = UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: q), repeats: false)
+    }
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: trig))
+}
 
 let kPort: UInt16 = 47615
 let dataDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/Daily Task", isDirectory: true)
@@ -18,9 +49,15 @@ func stamp() -> Int64 {
 final class LocalServer {
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "dailytask.server")
-    private let page: Data
+    private let bundled: Data
 
-    init(page: Data) { self.page = page }
+    init(page: Data) { self.bundled = page }
+
+    // la page téléchargée par la mise à jour, si elle est plus récente que celle livrée avec l'appli
+    var page: Data {
+        if let d = try? Data(contentsOf: pageMaj), plusRecente(versionOf(d), versionOf(bundled)) { return d }
+        return bundled
+    }
 
     func start(ready: @escaping (Bool) -> Void) {
         let params = NWParameters.tcp
@@ -127,8 +164,27 @@ final class LocalServer {
                 send(c, 500, Data("erreur".utf8), "text/plain")
             }
         } else if route == "/api/info" {
-            let d = (try? JSONSerialization.data(withJSONObject: ["dataFile": dataFile.path])) ?? Data("{}".utf8)
+            let d = (try? JSONSerialization.data(withJSONObject: ["dataFile": dataFile.path, "plateforme": "mac"])) ?? Data("{}".utf8)
             send(c, 200, d, "application/json")
+        } else if route == "/api/notifier" && method == "POST" {
+            let j = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
+            notifier(j["titre"] as? String ?? "Daily Task", j["texte"] as? String ?? "")
+            send(c, 200, Data("{\"ok\":true}".utf8), "application/json")
+        } else if route == "/api/rappels" && method == "POST" {
+            // remplace tous les rappels programmés par ceux envoyés par la page (60 maximum : limite du système = 64)
+            let liste = (try? JSONSerialization.jsonObject(with: body)) as? [[String: Any]] ?? []
+            let centre = UNUserNotificationCenter.current()
+            centre.removeAllPendingNotificationRequests()
+            for r in liste.prefix(60) {
+                guard let ts = r["ts"] as? Double, ts / 1000 > Date().timeIntervalSince1970 else { continue }
+                notifier(r["titre"] as? String ?? "Daily Task", r["texte"] as? String ?? "", id: r["id"] as? String ?? UUID().uuidString, quand: Date(timeIntervalSince1970: ts / 1000))
+            }
+            send(c, 200, Data("{\"ok\":true}".utf8), "application/json")
+        } else if route == "/api/maj" && method == "POST" {
+            majTelecharger { ok, info in
+                let d = (try? JSONSerialization.data(withJSONObject: ok ? ["ok": true, "version": info] : ["ok": false, "erreur": info])) ?? Data()
+                self.send(c, ok ? 200 : 500, d, "application/json")
+            }
         } else if route == "/api/bye" {
             send(c, 200, Data("{}".utf8), "application/json")
         } else if route == "/" || route == "/index.html" {
@@ -138,8 +194,23 @@ final class LocalServer {
         }
     }
 
+    // mise à jour : version.json + index.html depuis le site, avec vérification de l'empreinte SHA-256
+    private func majTelecharger(_ fini: @escaping (Bool, String) -> Void) {
+        let s = URLSession(configuration: .ephemeral)
+        let t = Int(Date().timeIntervalSince1970)
+        s.dataTask(with: URL(string: siteMaj + "version.json?\(t)")!) { d, _, e in
+            guard let d = d, let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+                  let f = j["fichiers"] as? [String: String], let attendu = f["index.html"], let v = j["version"] as? String else { fini(false, e?.localizedDescription ?? "version.json illisible"); return }
+            s.dataTask(with: URL(string: siteMaj + "app/index.html?\(t)")!) { p, _, e2 in
+                guard let p = p, hex(p) == attendu else { fini(false, e2?.localizedDescription ?? "empreinte incorrecte"); return }
+                do { try FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true); try p.write(to: pageMaj, options: .atomic); fini(true, v) }
+                catch { fini(false, "écriture impossible") }
+            }.resume()
+        }.resume()
+    }
+
     private func send(_ c: NWConnection, _ code: Int, _ body: Data, _ type: String) {
-        let reasons = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found"]
+        let reasons = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 500: "Internal Server Error"]
         let reason = reasons[code] ?? "Error"
         var out = Data("HTTP/1.1 \(code) \(reason)\r\nContent-Type: \(type); charset=utf-8\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".utf8)
         out.append(body)
@@ -148,7 +219,7 @@ final class LocalServer {
 }
 
 // ------------------------------------------------------------------ l'application
-final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, UNUserNotificationCenterDelegate {
     var window: NSWindow!
     var web: WKWebView!
     var server: LocalServer?
@@ -156,6 +227,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
         try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        UNUserNotificationCenter.current().delegate = self
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         let pageURL = Bundle.main.url(forResource: "index", withExtension: "html")
         let page = pageURL.flatMap { try? Data(contentsOf: $0) } ?? Data("<h1>index.html introuvable</h1>".utf8)
 
@@ -187,6 +260,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                 self.web.loadFileURL(u, allowingReadAccessTo: u.deletingLastPathComponent())
             }
         }
+    }
+
+    // afficher aussi les notifications quand l'appli est au premier plan
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .list])
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

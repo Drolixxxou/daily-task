@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "fichiers/app/index.html"
+      - "fichiers/app/**"
       - "web/**"
       - ".github/workflows/web.yml"
   workflow_dispatch:
@@ -33,6 +33,18 @@ jobs:
           mkdir _site
           cp fichiers/app/index.html _site/
           cp web/* _site/
+          # fichiers de mise à jour de l'appli installée (Windows et Mac)
+          mkdir _site/app
+          FICHIERS="index.html server.ps1 lancer.vbs veille.ps1 veille.vbs toast.ps1 icone.png"
+          for f in $FICHIERS; do cp "fichiers/app/$f" _site/app/; done
+          VERSION=$(grep -oP "APP_VERSION = '\K[0-9.]+" fichiers/app/index.html)
+          {
+            printf '{"version":"%s","fichiers":{' "$VERSION"
+            sep=""
+            for f in $FICHIERS; do printf '%s"%s":"%s"' "$sep" "$f" "$(sha256sum "_site/app/$f" | cut -d' ' -f1)"; sep=","; done
+            printf '}}'
+          } > _site/version.json
+          cat _site/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

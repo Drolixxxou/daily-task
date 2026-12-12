@@ -42,6 +42,44 @@ try { $listener.Start() }
 catch { Write-Journal 'Déjà en marche : on rouvre juste la fenêtre'; Open-Window; exit }
 Write-Journal 'Serveur prêt'
 Open-Window
+. (Join-Path $here 'toast.ps1')
+
+# Rappels : la veille démarre avec Windows et tourne sans fenêtre (voir veille.ps1)
+function Start-Veille {
+    try {
+        $vbs = Join-Path $here 'veille.vbs'
+        if (-not (Test-Path $vbs)) { return }
+        $lien = Join-Path ([Environment]::GetFolderPath('Startup')) 'Daily Task rappels.lnk'
+        if (-not (Test-Path $lien)) {
+            $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($lien)
+            $sc.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'; $sc.Arguments = '"' + $vbs + '"'; $sc.WorkingDirectory = $here
+            $sc.IconLocation = (Join-Path $here 'daily-task.ico'); $sc.Description = 'Daily Task : rappels'; $sc.Save()
+        }
+        Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + $vbs + '"')
+    } catch { Write-Journal ('Veille : ' + $_) }
+}
+Start-Veille
+
+# Mise à jour sans réinstaller : télécharge les fichiers publiés sur le site, vérifie leur empreinte SHA-256, puis les remplace
+$siteMaj = 'https://drolixxxou.github.io/daily-task/'
+function Install-Maj {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $wc = New-Object Net.WebClient
+    $wc.Headers['Cache-Control'] = 'no-cache'
+    $v = $utf8.GetString($wc.DownloadData($siteMaj + 'version.json?' + [DateTime]::Now.Ticks)) | ConvertFrom-Json
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $recus = @{}
+    foreach ($p in $v.fichiers.PSObject.Properties) {
+        if ($p.Name -notmatch '^[\w.-]+$') { throw ('nom de fichier refusé : ' + $p.Name) }
+        $b = $wc.DownloadData($siteMaj + 'app/' + $p.Name + '?' + [DateTime]::Now.Ticks)
+        $h = -join ($sha.ComputeHash($b) | ForEach-Object { $_.ToString('x2') })
+        if ($h -ne $p.Value) { throw ('empreinte incorrecte pour ' + $p.Name) }
+        $recus[$p.Name] = $b
+    }
+    foreach ($n in $recus.Keys) { $tmp = Join-Path $here ($n + '.maj'); [IO.File]::WriteAllBytes($tmp, $recus[$n]); Move-Item -LiteralPath $tmp -Destination (Join-Path $here $n) -Force }
+    Write-Journal ('Mise à jour installée : ' + $v.version)
+    return $v.version
+}
 
 function Write-Reply($stream, $code, $text, $type) {
     $payload = $utf8.GetBytes($text)
@@ -113,7 +151,21 @@ function Handle-Client($client) {
         Write-Reply $stream 200 ('{"mtime":' + (Get-Stamp) + '}') 'application/json'
     }
     elseif ($route -eq '/api/info') {
-        Write-Reply $stream 200 (ConvertTo-Json @{ dataFile = $dataFile } -Compress) 'application/json'
+        Write-Reply $stream 200 (ConvertTo-Json @{ dataFile = $dataFile; plateforme = 'windows' } -Compress) 'application/json'
+    }
+    elseif ($route -eq '/api/maj' -and $method -eq 'POST') {
+        try { $ver = Install-Maj; Write-Reply $stream 200 (ConvertTo-Json @{ ok = $true; version = $ver } -Compress) 'application/json' }
+        catch { Write-Journal ('Mise à jour en échec : ' + $_); Write-Reply $stream 500 (ConvertTo-Json @{ ok = $false; erreur = [string]$_ } -Compress) 'application/json' }
+    }
+    elseif ($route -eq '/api/notifier' -and $method -eq 'POST') {
+        $n = $body | ConvertFrom-Json
+        $ok = Show-Toast ([string]$n.titre) ([string]$n.texte)
+        Write-Reply $stream 200 (ConvertTo-Json @{ ok = $ok } -Compress) 'application/json'
+    }
+    elseif ($route -eq '/icone.png') {
+        $b = [IO.File]::ReadAllBytes((Join-Path $here 'icone.png'))
+        $hb = $ascii.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: image/png`r`nContent-Length: " + $b.Length + "`r`nConnection: close`r`n`r`n")
+        $stream.Write($hb, 0, $hb.Length); $stream.Write($b, 0, $b.Length); $stream.Flush()
     }
     elseif ($route -eq '/api/bye') {
         $script:byeAt = [DateTime]::Now

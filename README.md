@@ -29,16 +29,27 @@ Une application pour **Windows**, **Mac** et **iPhone** pour noter ses devoirs s
 - **Animation de lancement** liquide
 - **13 langues** : français, anglais, allemand, chinois, haut valyrien (Game of Thrones), espagnol, portugais, russe, japonais, arabe, italien, turc… et binaire 🤖
 - **Sauvegarde** : export et import de tes devoirs
+- **Rappels et notifications** 🔔 : sur chaque devoir, choisis des jours dans un calendrier (semaine par semaine) et plusieurs heures par jour ; notifications Windows et Mac, même appli fermée
+- **Récap du soir** 🌙 : une notification avec ce qu'il reste pour demain
+- **Ajout rapide** ⚡ : tape « maths ex 4 pour jeudi à 18h », la date et le rappel se règlent tout seuls
+- **Découpage automatique** ✂️ : un gros devoir devient des étapes réparties jusqu'au jour J
+- **Charge de la semaine** 📊 : les jours trop chargés sont signalés
+- **Page Focus** ⏱ : minuteur Pomodoro, 10 sonneries (9 douces, 1 brutale), statistiques, mode zen
+- **Séries, niveaux et tenues** 🔥 : gagne de l'XP et habille ton bonhomme
+- **Classe partagée** 👥 : partage tes devoirs avec ta classe grâce à un code
+- **Photo du devoir** 📷 : accroche une photo du tableau au devoir
+- **Mises à jour automatiques** 🔄 : plus besoin de réinstaller
 - **Compatible Claude** : tes devoirs sont dans `Documents\Daily Task\devoirs.json`, Claude peut les lire et en ajouter, et ils apparaissent dans l'appli en 1 à 2 secondes
 
 ## Le personnage
 
 Un bonhomme gribouillé vit dans la fenêtre (seulement si les animations sont activées) :
 
-- « **Yes, good !** » quand tu coches ton premier devoir
-- toutes les 5 minutes : coucou, dab ou 6-7
-- toutes les 7 minutes : il sort un tableau « **do your task** »
-- toutes les 10 minutes : il se fait courser par un dinosaure 🦖
+Depuis la version 2.0 il est en **3D** (caméra, perspective, poids, inertie) tout en gardant son style gribouillé :
+
+- « **Yes, good !** » et une danse de victoire quand tu coches
+- **une animation par minute**, à tour de rôle : coucou, super-héros, tableau « **do your task** », bateau et baleine, dinosaure 🦖, homme-araignée
+- intensité réglable (Sobre / Normal / Max) et respect du réglage « réduire les animations » du système
 
 <p align="center">
   <img src="captures/yes-good.png" width="350" alt="Yes, good !">
