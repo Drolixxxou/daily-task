@@ -1,14 +1,14 @@
-## ✨ Daily Task 2.1
+## ✨ Daily Task 2.2
 
-Si tu as déjà la 2.0, **rien à faire** : l'appli se met à jour toute seule.
+Si tu as déjà la 2.0 ou la 2.1, **rien à faire** : l'appli se met à jour toute seule.
 
 ### Nouveautés
-- ⚔️ **10 nouvelles animations** : duel au sabre laser, voiture en dérapage, parachute, le devoir qui s'enfuit, ninja, panne de réveil.
-- 🎉 **Animations surprises** : feu d'artifice et hamac quand tout est coché, haltère à la fin d'une session Focus, feu de camp pour une série de 7 jours, nuage d'orage tant qu'un devoir est en retard.
-- ⏲ Une animation toutes les **3 min 30** (au lieu d'une par minute).
-- 🌍 Les textes des animations suivent la langue choisie.
-- ⏱ **Focus** : gros boutons + et − (maintiens appuyé pour aller vite), **tic-tac** et **mode zen** réparés.
-- 💬 Bouton **Rejoindre le Discord** tout en bas des réglages.
+- 🎭 **Codes secrets** : dans Réglages › Le personnage, une case « Code ». Un bon code débloque **toutes les tenues** d'un coup.
+- 🧑 **Personnages** : Donald Trump, Emmanuel Macron, TheKairi78, Michou, Speed et Casey Neistat. Une vraie photo de leur tête est collée sur ton bonhomme, dans la couleur de ton thème. À débloquer avec un code.
+- 🔔 **Rappels réparés** : un rappel réglé sur une heure déjà passée (par exemple 18:00 alors qu'il est 20 h) ne part plus tout de suite. Il arrive le jour suivant, à la bonne heure.
+- 🔁 Sur Windows, le programme des rappels se relance tout seul après une mise à jour.
 
 ### Installer (première fois)
 - **Windows** : `Daily-Task-Setup.exe` · **Mac** : `Daily-Task.dmg` (clic droit → Ouvrir la première fois) · **iPhone / Android** : https://drolixxxou.github.io/daily-task/
+
+Photos des personnages : Wikimedia Commons, voir `CREDITS-PHOTOS.md`.

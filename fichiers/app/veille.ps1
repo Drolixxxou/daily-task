@@ -12,6 +12,7 @@ $lien = Join-Path ([Environment]::GetFolderPath('Startup')) 'Daily Task rappels.
 $envoyes = @{}
 if (Test-Path $etatFile) { foreach ($l in [IO.File]::ReadAllLines($etatFile)) { if ($l) { $envoyes[$l] = 1 } } }
 $fr = [Globalization.CultureInfo]::GetCultureInfo('fr-FR')
+$moi = Join-Path $here 'veille.ps1'; $version = (Get-Item $moi).LastWriteTime
 
 function Save-Etat($jour) {
     $garde = @($envoyes.Keys | Where-Object { $_ -like "*|$jour|*" -or $_ -like "*|$jour" })
@@ -28,6 +29,9 @@ function Get-Pour($pour, $now) {
 
 while ($true) {
     if (-not (Test-Path (Join-Path $here 'index.html'))) { Remove-Item -LiteralPath $lien -Force; exit }   # appli désinstallée
+    if ((Get-Item $moi).LastWriteTime -ne $version) {   # mise à jour : on relance la nouvelle version
+        $mutex.ReleaseMutex(); Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $here 'veille.vbs') + '"'); exit
+    }
     $now = Get-Date; $jour = $now.ToString('yyyy-MM-dd'); $demain = $now.AddDays(1).ToString('yyyy-MM-dd')
     $d = $null
     try { $d = [IO.File]::ReadAllText($dataFile, $utf8) | ConvertFrom-Json } catch { }
@@ -39,10 +43,14 @@ while ($true) {
             if ($r.mode -eq 'jours') { $actif = @($r.jours) -contains $jour }
             else { $actif = (-not $r.debut -or $jour -ge $r.debut) -and (-not $dv.pour -or $jour -le $dv.pour) }
             if (-not $actif) { continue }
+            # heure où le rappel a été enregistré : une heure déjà passée à ce moment-là n'est pas un rappel « manqué »
+            $cree = $null
+            if ($r.cree) { try { $cree = [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$r.cree).LocalDateTime } catch { } }
             foreach ($h in @($r.heures)) {
                 try { $at = [datetime]::ParseExact("$jour $h", 'yyyy-MM-dd HH:mm', $null) } catch { continue }
                 $cle = "$($dv.id)|$jour|$h"
                 if ($at -gt $now -or $envoyes[$cle]) { continue }
+                if ($cree -and $at -lt $cree) { $envoyes[$cle] = 1; $change = $true; continue }
                 $titre = if ($dv.titre) { $dv.titre } else { 'Devoir' }
                 $reste = @($dv.sous | Where-Object { -not $_.fait }).Count
                 $texte = (Get-Pour $dv.pour $now)

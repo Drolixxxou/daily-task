@@ -55,6 +55,11 @@ function Start-Veille {
             $sc.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'; $sc.Arguments = '"' + $vbs + '"'; $sc.WorkingDirectory = $here
             $sc.IconLocation = (Join-Path $here 'daily-task.ico'); $sc.Description = 'Daily Task : rappels'; $sc.Save()
         }
+        # une veille lancée avant une mise à jour tourne encore avec l'ancien code : on l'arrête pour relancer la nouvelle
+        $ps1 = Get-Item (Join-Path $here 'veille.ps1')
+        Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*\DailyTask\app\veille.ps1*' -or $_.CommandLine -like ('*' + $ps1.FullName + '*') } |
+            Where-Object { $_.CreationDate -lt $ps1.LastWriteTime } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+        Start-Sleep -Milliseconds 300
         Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + $vbs + '"')
     } catch { Write-Journal ('Veille : ' + $_) }
 }
