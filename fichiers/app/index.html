@@ -2986,9 +2986,11 @@ const Rappels = (() => {
 
 /* ================= modale générique ================= */
 const Modal = (() => {
-  let onClose = null;
+  let onClose = null, gen = 0;
   function open(html, setup, close) {
-    const m = $('#modal'), c = $('#mcard');
+    const m = $('#modal'), c = $('#mcard'); gen++;
+    // la fermeture d'avant laissait son animation « disparaître » collée à la carte : on l'enlève, sinon la fenêtre s'efface toute seule à la 2e ouverture
+    c.getAnimations().forEach(a => a.cancel());
     c.innerHTML = html; m.classList.add('on'); document.body.classList.add('modal-on'); onClose = close || null; c.scrollTop = 0;
     if (setup) setup(c);
     Motion.modalIn(c);
@@ -2998,7 +3000,8 @@ const Modal = (() => {
   function close() {
     const m = $('#modal'); if (!m.classList.contains('on')) return;
     document.body.classList.remove('modal-on'); if (document.activeElement && m.contains(document.activeElement)) document.activeElement.blur();
-    Motion.modalOut($('#mcard'), () => { m.classList.remove('on'); $('#mcard').innerHTML = ''; });
+    const g = gen, c = $('#mcard');
+    Motion.modalOut(c, () => { if (g !== gen) return; m.classList.remove('on'); c.innerHTML = ''; c.getAnimations().forEach(a => a.cancel()); });
     if (onClose) { const f = onClose; onClose = null; f(); }
   }
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') close(); });
