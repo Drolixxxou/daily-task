@@ -1,10 +1,10 @@
-## ✨ Daily Task 2.2
+## ✨ Daily Task 2.2.1
 
 Si tu as déjà la 2.0 ou la 2.1, **rien à faire** : l'appli se met à jour toute seule.
 
 ### Nouveautés
 - 🎭 **Codes secrets** : dans Réglages › Le personnage, une case « Code ». Un bon code débloque **toutes les tenues** d'un coup.
-- 🧑 **Personnages** : Donald Trump, Emmanuel Macron, TheKairi78, Michou, Speed et Casey Neistat. Une vraie photo de leur tête est collée sur ton bonhomme, dans la couleur de ton thème. À débloquer avec un code.
+- 🧑 **Personnages** : Donald Trump, Emmanuel Macron, TheKairi78, Michou et Speed. Une vraie photo de leur tête est collée sur ton bonhomme, dans la couleur de ton thème. À débloquer avec un code.
 - 🔔 **Rappels réparés** : un rappel réglé sur une heure déjà passée (par exemple 18:00 alors qu'il est 20 h) ne part plus tout de suite. Il arrive le jour suivant, à la bonne heure.
 - 🔁 Sur Windows, le programme des rappels se relance tout seul après une mise à jour.
 
